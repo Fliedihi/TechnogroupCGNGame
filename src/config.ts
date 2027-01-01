@@ -6,3 +6,8 @@ export const MAX_STEP_SECONDS = 0.25;
 export const MAX_ENERGY = 100;
 export const IDLE_DRAIN = 0.02; // energy per second
 export const WALK_DRAIN = 0.1;
+
+export const BBOX = { south: 50.918, west: 6.88, north: 50.962, east: 6.995 };
+export const METRES_PER_PX = 2.5;
+export const TILE = 8;
+export const ROAD_RADIUS_TILES = 1;
