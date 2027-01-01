@@ -91,7 +91,7 @@ reachable(g: Grid, from: Point): (p: Point) => boolean   // 4-neighbour flood fi
 ```
 River is drawn under roads, so bridges are simply roads.
 
-- [ ] Write failing tests: `project(50.962, 6.880)` equals `{x:0,y:0}`; `project(50.918, 6.995)` is within 5 px of `{x:3230,y:1956}` (use 111320 m per degree latitude and `111320*cos(50.94°)` per degree longitude; if the formula gives other values, fix the expected numbers once and keep them); on a one-road map a point on the road is walkable, 100 px away and negative coordinates are not; `reachable` is false between two roads that do not touch and true once a third joins them.
+- [ ] Write failing tests: `project(50.962, 6.880)` equals `{x:0,y:0}`; `project(50.918, 6.995)` is within 1 px of `{x:3226.7,y:1959.2}` (111320 m per degree latitude, `111320*cos(50.94°)` per degree longitude); on a one-road map a point on the road is walkable, 100 px away and negative coordinates are not; `reachable` is false between two roads that do not touch and true once a third joins them.
 - [ ] Run, expect FAIL. Implement. Run, expect PASS. Commit.
 
 ### Task 3: Real Cologne data, clubs and tram stops
