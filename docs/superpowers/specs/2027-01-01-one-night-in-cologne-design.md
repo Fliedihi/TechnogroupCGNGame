@@ -1,6 +1,6 @@
 # One Night in Cologne: game design
 
-"One Night in Cologne" is a working title. Status: waiting for Mats's approval.
+"One Night in Cologne" is a working title. Status: approved by Mats on 2027-01-01.
 
 Lines marked **(my call)** were not discussed. Change any of them.
 
@@ -61,7 +61,7 @@ Mats picked A.
 - Score comes from dancing well, visiting different clubs and meeting characters. Money left over adds a little. **(my call)**
 - Starting numbers for costs, pay and prices are set by the builder, kept in one file and tuned by playing. The aim: a careless player runs out before 05:00, and a good one lasts the night and reaches about five or six clubs.
 
-- Entering a club opens one shared club screen with a dance floor, bar and characters to tap. Colour, music and characters differ per club. Clubs have no walkable interiors. **(my call, to confirm)**
+- Entering a club opens one shared club screen with a dance floor, bar and characters to tap. Colour, music and characters differ per club. Clubs have no walkable interiors.
 
 ## Dancing and music
 
@@ -86,9 +86,9 @@ Club addresses from web listings on 2027-01-01. Opening status not checked.
 | Zimmermanns | Venloer Straße 39 |
 | Club Ehrenfeld (Club Bahnhof Ehrenfeld) | Bartholomäus-Schink-Straße 65/67 |
 | Ehrenfeld Garagen | Oskar-Jäger-Straße 179 |
-| Red Cat (Red Cat Lounge, assumed) | Luxemburger Straße 60 |
-| Odonien | Hornstraße 85 (from memory, verify) |
-| Bootshaus | Auenweg 173 (from memory, verify) |
+| Red Cat (Red Cat Lounge) | Luxemburger Straße 60 |
+| Odonien | Hornstraße 85 |
+| Bootshaus | Auenweg 173 |
 
 ## Characters
 
@@ -108,7 +108,7 @@ All three play the same; they differ in looks. **(my call)** A new character is 
 
 - Phaser with TypeScript, as a static web page with no server. **(my call)**
 - Game rules (energy, money, clock, score, unlocks) are kept apart from the drawing so they can be tested automatically.
-- The repository is private. GitHub's free plan does not publish web pages from a private repository, so the plan is a free host such as Cloudflare Pages, which needs an account from Mats when we publish. **(my call)** Anyone who has the link can play.
+- The repository is public (Mats, 2027-01-01), so the game is published with GitHub Pages. Anyone who has the link can play.
 
 ## Build order
 
