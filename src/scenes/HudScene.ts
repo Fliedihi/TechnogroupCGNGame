@@ -5,6 +5,7 @@ import { STOPS } from '../data/stops';
 import { drag, idleStick, press, release, type Stick } from '../rules/joystick';
 import { ENERGY_BAR_WIDTH, hudLayout, TRAM_BUTTON, type Hud } from '../rules/layout';
 import { clockText, type Night } from '../rules/night';
+import { onTap } from '../rules/tap';
 import { rideMinutes } from '../rules/tram';
 import type { MapScene } from './MapScene';
 import { label } from './text';
@@ -48,7 +49,7 @@ export class HudScene extends Phaser.Scene {
     this.tramButton = this.add
       .container(l.tramButton.x, l.tramButton.y, [button, label(this, 0, 0, 'Tram', 18).setOrigin(0.5)])
       .setVisible(false);
-    button.on('pointerup', () => this.openMenu());
+    onTap(button, () => this.openMenu());
 
     this.input.addPointer(2);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -120,7 +121,7 @@ export class HudScene extends Phaser.Scene {
     const add = (i: number, text: string, color: number, pick: () => void) => {
       const y = top + row * (i + 1.5);
       const button = this.add.rectangle(width / 2, y, wide, row - 6, color).setInteractive();
-      button.on('pointerup', pick);
+      onTap(button, pick);
       menu.add([button, label(this, width / 2, y, text, 13).setOrigin(0.5)]);
     };
     const close = () => {

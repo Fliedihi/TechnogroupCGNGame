@@ -53,6 +53,37 @@ const fail = (text) => { throw new Error(text); };
   if (Math.hypot(rode.x - before.x, rode.y - before.y) < 50) fail('the tram did not move the player');
   await shot(page, '5-arrived');
 
+  // A walking thumb lifted over a tram row or the end button must not press it.
+  const thumb = { x: width * 0.45, y: height * 0.85, id: 1 };
+  const rowThumb = { x: width * 0.45, y: height / 2 + 24 * 5, id: 1 }; // lies over the last destination
+  const finger = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await page.evaluate((p) => Object.assign(window.__game.scene.getScene('Map').pos, p), before);
+  await page.waitForTimeout(300);
+  const other = { x: width - 56, y: height - 60, id: 2 };
+  await finger('touchStart', [rowThumb]);
+  await finger('touchStart', [rowThumb, other]);
+  await finger('touchEnd', [other]); // the other thumb taps Tram
+  await page.waitForTimeout(400);
+  if (!(await page.evaluate(() => window.__game.scene.getScene('Hud').menuOpen))) fail('the tram menu did not open');
+  const waiting = await map('({ ...m.pos })');
+  await finger('touchEnd', []); // the walking thumb lifts over a row
+  await page.waitForTimeout(400);
+  const lifted = await map('({ ...m.pos })');
+  if (lifted.x !== waiting.x || lifted.y !== waiting.y) fail('lifting the thumb took the tram');
+  await tap(width / 2, height / 2 + 24 * 7); // Back
+  await page.waitForTimeout(300);
+
+  await finger('touchStart', [thumb]);
+  await page.evaluate(() => { window.__game.scene.getScene('Map').night.minutes = 599.9; });
+  await page.waitForTimeout(1000);
+  await finger('touchEnd', []);
+  await page.waitForTimeout(500);
+  if (!(await page.evaluate(() => window.__game.scene.isActive('End')))) fail('lifting the thumb skipped the end screen');
+  await tap(width / 2, height * 0.85);
+  await page.waitForTimeout(500);
+  await tap(width / 2, height * 0.62);
+  await page.waitForTimeout(1200);
+
   await page.setViewportSize({ width: height, height: width });
   await page.waitForTimeout(800);
   await shot(page, '6-landscape');

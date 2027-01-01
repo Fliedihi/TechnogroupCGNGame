@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { CHARACTERS } from '../data/characters';
 import { loadLast, saveLast } from '../rules/storage';
+import { onTap } from '../rules/tap';
 import { figureTexture } from './figure';
 import { label } from './text';
 
@@ -26,7 +27,7 @@ export class PickScene extends Phaser.Scene {
         .setInteractive();
       this.add.image(x, feet, figureTexture(this, who)).setOrigin(0.5, 1).setScale(scale);
       label(this, x, feet + 12, who.name, 14).setOrigin(0.5);
-      card.on('pointerup', () => {
+      onTap(card, () => {
         saveLast(who.id);
         this.scene.start('Map', { characterId: who.id });
       });
