@@ -25,12 +25,18 @@ const fail = (text) => { throw new Error(text); };
   await shot(page, '1-picker');
   await tap(width / 2 + Math.min(width / 3, 160), height * 0.62); // third card: Ric
   await page.waitForTimeout(1500);
-  if ((await map('m.player.texture.key')) !== 'figure-ric') fail('Ric was not picked');
+  if (!(await map('m.player.texture.key')).startsWith('figure-ric')) fail('Ric was not picked');
   await shot(page, '2-map');
 
   const before = await map('({ ...m.pos })');
   await touch('touchStart', 100, height * 0.7);
   await touch('touchMove', 150, height * 0.7);
+  const poses = new Set();
+  for (let i = 0; i < 6; i++) {
+    poses.add(await map('m.player.texture.key'));
+    await page.waitForTimeout(110);
+  }
+  if (poses.size < 2 || ![...poses].every((k) => k.includes('-side-'))) fail(`no walk cycle to the side: ${[...poses]}`);
   await page.waitForTimeout(500);
   await shot(page, '3-walking');
   await page.waitForTimeout(1500);
@@ -40,6 +46,8 @@ const fail = (text) => { throw new Error(text); };
   await page.waitForTimeout(300);
   const still = await map('({ ...m.pos })');
   if (still.x !== after.x || still.y !== after.y) fail('kept walking after the finger lifted');
+
+  if (!(await map('m.player.texture.key')).endsWith('-0')) fail('did not stand still after stopping');
 
   // Back to the start stop, then ride the tram.
   await page.evaluate((p) => Object.assign(window.__game.scene.getScene('Map').pos, p), before);

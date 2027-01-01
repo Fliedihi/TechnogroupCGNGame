@@ -1,12 +1,13 @@
 import * as Phaser from 'phaser';
 import { CLUB_RANGE } from '../config';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS, type Character } from '../data/characters';
 import { CLUBS, type Place } from '../data/clubs';
 import cologne from '../data/cologne.json';
 import { STOPS } from '../data/stops';
 import { buildGrid, project, type MapData, type Point } from '../rules/map';
 import { step } from '../rules/movement';
 import { newNight, tick, type Night } from '../rules/night';
+import { facing, walkFrame, type Facing } from '../rules/pose';
 import { nearbyStop, ride } from '../rules/tram';
 import { figureTexture } from './figure';
 import type { HudScene } from './HudScene';
@@ -23,6 +24,8 @@ export class MapScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private walked = 0;
+  private who!: Character;
+  private view: Facing = 'down';
 
   constructor() {
     super('Map');
@@ -31,6 +34,9 @@ export class MapScene extends Phaser.Scene {
   create({ characterId }: { characterId: string }) {
     const who = CHARACTERS.find((c) => c.id === characterId) ?? CHARACTERS[0];
     const start = STOPS.find((s) => s.id === 'venloer')!;
+    this.who = who;
+    this.view = 'down';
+    this.walked = 0;
     this.night = newNight();
     this.pos = project(start.lat, start.lon);
     this.visited = new Set();
@@ -64,13 +70,20 @@ export class MapScene extends Phaser.Scene {
     const walking = next.x !== this.pos.x || next.y !== this.pos.y;
     this.pos = next;
     this.walked = walking ? this.walked + dt : 0;
-    this.player.setPosition(next.x, next.y - (Math.floor(this.walked * 8) % 2));
+    this.player.setPosition(next.x, next.y);
+    // Turns even when a wall is in the way.
+    this.view = facing(dir, this.view);
+    this.pose(walkFrame(this.walked));
     this.night = tick(this.night, dt, walking);
 
     const club = this.clubHere();
     if (club) this.visited.add(club.name);
     hud.show(this.night, club, nearbyStop(next));
     if (this.night.over) this.finish();
+  }
+
+  private pose(frame: 0 | 1 | 2) {
+    this.player.setTexture(figureTexture(this, this.who, this.view, frame)).setFlipX(this.view === 'left');
   }
 
   private clubHere(): Place | null {
@@ -85,6 +98,8 @@ export class MapScene extends Phaser.Scene {
   takeTram(from: Place, to: Place) {
     this.night = ride(this.night, from, to);
     this.pos = project(to.lat, to.lon);
+    this.walked = 0;
+    this.pose(0);
     this.player.setPosition(this.pos.x, this.pos.y);
     this.cameras.main.centerOn(this.pos.x, this.pos.y);
     if (this.night.over) this.finish();
