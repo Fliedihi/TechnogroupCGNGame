@@ -46,8 +46,8 @@ export class HudScene extends Phaser.Scene {
     this.energy = this.add.rectangle(l.energy.x, l.energy.y, ENERGY_BAR_WIDTH, 10, 0x80ed99).setOrigin(0, 0.5);
     label(this, l.energy.x, l.energy.y + 10, 'Energie', 11);
     const m = l.minimap;
-    this.add.image(m.x, m.y, minimapTexture(this, map)).setOrigin(0).setDisplaySize(m.width, m.height);
-    this.add.rectangle(m.x, m.y, m.width, m.height).setOrigin(0).setStrokeStyle(2, 0xf5f0ff);
+    this.add.image(m.x, m.y, minimapTexture(this, map)).setOrigin(0).setDisplaySize(m.width, m.height).setAlpha(0.7);
+    this.add.rectangle(m.x, m.y, m.width, m.height).setOrigin(0).setStrokeStyle(1, 0xf5f0ff, 0.5);
     this.here = this.add.circle(m.x, m.y, 4, 0xffffff).setStrokeStyle(2, 0xd90429).setVisible(false);
     this.banner = label(this, l.banner.x, l.banner.y, '', 16, '#ffd23f').setOrigin(0.5, 0).setBackgroundColor('#100c1c');
     label(this, l.credit.x, l.credit.y, '© OpenStreetMap contributors', 10, '#c9c1e6').setOrigin(1, 1);
