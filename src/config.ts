@@ -18,3 +18,4 @@ export const STOP_RANGE = 20;
 export const TRAM_WAIT_MINUTES = 4;
 export const TRAM_METRES_PER_MINUTE = 300;
 export const TRAM_ENERGY = 3;
+export const CLUB_RANGE = 24;
