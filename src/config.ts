@@ -11,3 +11,10 @@ export const BBOX = { south: 50.918, west: 6.88, north: 50.962, east: 6.995 };
 export const METRES_PER_PX = 2.5;
 export const TILE = 8;
 export const ROAD_RADIUS_TILES = 1;
+
+export const WALK_SPEED = 90; // px per second
+export const STICK_RADIUS = 40;
+export const STOP_RANGE = 20;
+export const TRAM_WAIT_MINUTES = 4;
+export const TRAM_METRES_PER_MINUTE = 300;
+export const TRAM_ENERGY = 3;
