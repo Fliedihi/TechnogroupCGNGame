@@ -3,12 +3,17 @@ import { MAX_ENERGY, STICK_RADIUS } from '../config';
 import type { Place } from '../data/clubs';
 import { STOPS } from '../data/stops';
 import { drag, idleStick, press, release, type Stick } from '../rules/joystick';
-import { ENERGY_BAR_WIDTH, hudLayout, TRAM_BUTTON, type Hud } from '../rules/layout';
+import { ENERGY_BAR_WIDTH, hudLayout, minimapPoint, TRAM_BUTTON, type Hud } from '../rules/layout';
+import cologne from '../data/cologne.json';
+import type { MapData, Point } from '../rules/map';
+import { minimapTexture } from './mapTexture';
 import { clockText, type Night } from '../rules/night';
 import { onTap } from '../rules/tap';
 import { rideMinutes } from '../rules/tram';
 import type { MapScene } from './MapScene';
 import { label } from './text';
+
+const map = cologne as unknown as MapData;
 
 /** Everything that sits on top of the map and does not zoom with it. */
 export class HudScene extends Phaser.Scene {
@@ -23,6 +28,7 @@ export class HudScene extends Phaser.Scene {
   private base!: Phaser.GameObjects.Arc;
   private knob!: Phaser.GameObjects.Arc;
   private stop: Place | null = null;
+  private here!: Phaser.GameObjects.Arc;
 
   constructor() {
     super('Hud');
@@ -39,7 +45,11 @@ export class HudScene extends Phaser.Scene {
     this.add.rectangle(l.energy.x, l.energy.y, ENERGY_BAR_WIDTH, 14, 0x100c1c).setOrigin(0, 0.5).setStrokeStyle(2, 0xf5f0ff);
     this.energy = this.add.rectangle(l.energy.x, l.energy.y, ENERGY_BAR_WIDTH, 10, 0x80ed99).setOrigin(0, 0.5);
     label(this, l.energy.x, l.energy.y + 10, 'Energie', 11);
-    this.banner = label(this, width / 2, 60, '', 16, '#ffd23f').setOrigin(0.5, 0).setBackgroundColor('#100c1c');
+    const m = l.minimap;
+    this.add.image(m.x, m.y, minimapTexture(this, map)).setOrigin(0).setDisplaySize(m.width, m.height);
+    this.add.rectangle(m.x, m.y, m.width, m.height).setOrigin(0).setStrokeStyle(2, 0xf5f0ff);
+    this.here = this.add.circle(m.x, m.y, 4, 0xffffff).setStrokeStyle(2, 0xd90429).setVisible(false);
+    this.banner = label(this, l.banner.x, l.banner.y, '', 16, '#ffd23f').setOrigin(0.5, 0).setBackgroundColor('#100c1c');
     label(this, l.credit.x, l.credit.y, '© OpenStreetMap contributors', 10, '#c9c1e6').setOrigin(1, 1);
 
     this.base = this.add.circle(0, 0, STICK_RADIUS, 0xf5f0ff, 0.15).setStrokeStyle(2, 0xf5f0ff, 0.5).setVisible(false);
@@ -95,8 +105,10 @@ export class HudScene extends Phaser.Scene {
       .setPosition(next.origin.x + next.dir.x * STICK_RADIUS, next.origin.y + next.dir.y * STICK_RADIUS);
   }
 
-  show(night: Night, club: Place | null, stop: Place | null) {
+  show(night: Night, club: Place | null, stop: Place | null, pos: Point) {
     this.stop = stop;
+    const dot = minimapPoint(pos, this.layout.minimap, map);
+    this.here.setPosition(dot.x, dot.y).setVisible(true);
     this.clock.setText(clockText(night));
     const part = night.energy / MAX_ENERGY;
     this.energy.setDisplaySize(ENERGY_BAR_WIDTH * part, 10).setFillStyle(part > 0.25 ? 0x80ed99 : 0xef233c);

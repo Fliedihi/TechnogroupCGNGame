@@ -4,7 +4,7 @@ import { CLUBS } from '../data/clubs';
 import { STOPS } from '../data/stops';
 import { isWalkable, project, type Grid, type MapData } from '../rules/map';
 
-const ROOFS = ['#ff5d8f', '#ffd23f', '#3bceac', '#9b5de5', '#f77f00', '#4cc9f0', '#ef233c', '#80ed99'];
+export const ROOFS = ['#ff5d8f', '#ffd23f', '#3bceac', '#9b5de5', '#f77f00', '#4cc9f0', '#ef233c', '#80ed99'];
 const BLOCKS = ['#2b2348', '#332a55', '#3a2f4f', '#2f3152'];
 
 /** Paints the whole city once; drawing thousands of lines every frame is too slow for phones. */
@@ -67,6 +67,39 @@ export function mapTexture(scene: Phaser.Scene, map: MapData, grid: Grid): strin
     ctx.font = 'bold 10px monospace';
     ctx.fillText('H', p.x + 10, p.y - 19);
   }
+  texture.refresh();
+  return key;
+}
+
+const MINI_WIDTH = 510; // three times the widest minimap, so it stays sharp on phones
+
+/** A simplified city for the corner of the screen: river, streets and clubs only. */
+export function minimapTexture(scene: Phaser.Scene, map: MapData): string {
+  const key = 'cologne-mini';
+  if (scene.textures.exists(key)) return key;
+  const scale = MINI_WIDTH / map.width;
+  const texture = scene.textures.createCanvas(key, MINI_WIDTH, Math.round(map.height * scale))!;
+  const ctx = texture.getContext();
+  ctx.fillStyle = '#100c1c';
+  ctx.fillRect(0, 0, texture.width, texture.height);
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const line = (pts: [number, number][], width: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  };
+  for (const pts of map.river) line(pts, 140, '#2f6ea5');
+  for (const road of map.roads) line(road.pts, 12, '#6b5f8f');
+  CLUBS.forEach((club, i) => {
+    const p = project(club.lat, club.lon);
+    ctx.fillStyle = ROOFS[i % ROOFS.length];
+    ctx.fillRect(p.x - 55, p.y - 55, 110, 110);
+  });
+  ctx.restore();
   texture.refresh();
   return key;
 }

@@ -78,7 +78,7 @@ export class MapScene extends Phaser.Scene {
 
     const club = this.clubHere();
     if (club) this.visited.add(club.name);
-    hud.show(this.night, club, nearbyStop(next));
+    hud.show(this.night, club, nearbyStop(next), next);
     if (this.night.over) this.finish();
   }
 
