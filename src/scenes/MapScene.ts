@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, GAME_VERSION, TILE } from '../config';
-import { CHARACTERS, type Character } from '../data/characters';
+import type { Character } from '../data/characters';
 import { GERD } from '../data/people';
 import { onTap } from '../rules/tap';
 import { CLUBS, type Place } from '../data/clubs';
@@ -12,7 +12,7 @@ import { buyPill, collectBottles, collectPill, enter, newGame, score, skillLevel
 import { sellerSpot, spawnItems, type Item } from '../rules/items';
 import { tick } from '../rules/night';
 import { addRecord, type ScoreRecord } from '../rules/records';
-import { loadMoves, loadName } from '../rules/storage';
+import { loadMoves } from '../rules/storage';
 import { itemTexture } from './itemTexture';
 import { facing, walkFrame, type Facing } from '../rules/pose';
 import { distanceField, pathFrom } from '../rules/route';
@@ -49,8 +49,7 @@ export class MapScene extends Phaser.Scene {
     super('Map');
   }
 
-  create({ characterId }: { characterId: string }) {
-    const who = CHARACTERS.find((c) => c.id === characterId) ?? CHARACTERS[0];
+  create({ look: who }: { look: Character }) {
     const start = STOPS.find((s) => s.id === 'venloer')!;
     this.who = who;
     this.view = 'down';
@@ -83,7 +82,7 @@ export class MapScene extends Phaser.Scene {
     this.pin = this.add.triangle(0, 0, 0, 0, 20, 0, 10, 16, 0xffd23f).setStrokeStyle(2, 0x100c1c).setDepth(11).setVisible(false);
     this.player = this.add.image(this.pos.x, this.pos.y, figureTexture(this, who)).setOrigin(0.5, 0.9).setDepth(10);
     this.cameras.main.setBounds(0, 0, map.width, map.height).setZoom(2).startFollow(this.player, true);
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT', false) as Record<string, Phaser.Input.Keyboard.Key>;
     this.scene.launch('Hud');
   }
 
@@ -217,7 +216,7 @@ export class MapScene extends Phaser.Scene {
     this.ended = true;
     this.scene.stop('Hud');
     const record: ScoreRecord = {
-      nickname: loadName() ?? this.who.name,
+      nickname: this.who.name,
       character: this.who.id,
       score: score(this.run),
       date: new Date().toISOString().slice(0, 10),

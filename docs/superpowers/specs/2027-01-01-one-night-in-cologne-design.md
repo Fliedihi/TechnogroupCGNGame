@@ -13,7 +13,7 @@ A fun in-joke browser game for a techno friend group in Cologne. Friends open a 
 - Indie style, seen from above, open to walk around, on a map drawn from real Cologne data.
 - One night is one game of about 10 minutes.
 - Eight real clubs: Odonien, Fi, Zimmermanns, Red Cat, Schrotty, Bootshaus, Club Ehrenfeld, Ehrenfeld Garagen.
-- Three characters, with more easy to add.
+- A simple character creator (see below).
 - Dance, meet characters, earn money, manage energy, learn new moves, unlock music.
 - New music in the style of late 1990s German techno.
 - Easy to share, and safe for everyone.
@@ -48,6 +48,13 @@ A fun in-joke browser game for a techno friend group in Cologne. Friends open a 
 | C. Hand-drawn board | One illustrated picture, no engine | Simplest, but not a real map or open world |
 
 Mats picked A.
+
+## Character creator (added 2027-01-02, asked for by Mats)
+
+- The player types a name, picks one of 10 hairstyles, and picks a colour for skin, hair, shirt, trousers and shoes from a small palette each.
+- The name is checked against a word list, because it will appear on a shared high score later. The check runs in the browser, so a shared high score must check names again on its server.
+- Nadine, Nathalie and Ric stay as one-tap presets. **(my call)**
+- The form asks for a nickname, not a full name. It is stored on the phone only.
 
 ## How a night works
 

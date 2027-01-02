@@ -3,7 +3,7 @@ import type { Character } from './characters';
 export type Person = { name: string; line: string; look: Character };
 
 const look = (id: string, hair: number, shirt: number, hairStyle: Character['hairStyle'], skin = 0xf2c7a5): Character =>
-  ({ id, name: id, heightCm: 175, skin, hair, hairStyle, shirt });
+  ({ id, name: id, heightCm: 175, skin, hair, hairStyle, shirt, trousers: 0x6c7fd1, shoes: 0xf5f0ff });
 
 /** Invented people, one per club. */
 export const PEOPLE: Record<string, Person> = {

@@ -1,4 +1,6 @@
-const CHARACTER = 'one-night-in-cologne.character';
+import { CHARACTERS, HAIR_STYLES, PALETTES, type Character } from '../data/characters';
+import { checkName } from './names';
+const CHARACTER = 'one-night-in-cologne.look';
 const MOVES = 'one-night-in-cologne.moves';
 const NAME = 'one-night-in-cologne.name';
 const SOUND = 'one-night-in-cologne.sound';
@@ -33,10 +35,28 @@ export function readList(key: string, store?: Reader): unknown[] {
   }
 }
 
-export const loadLast = (store?: Reader) => read(CHARACTER, store);
-export const saveLast = (id: string, store?: Writer) => write(CHARACTER, id, store);
-export const loadName = (store?: Reader) => read(NAME, store);
-export const saveName = (name: string, store?: Writer) => write(NAME, name, store);
+/** What a first-time player starts with: the first preset, waiting for a name. */
+export const defaultLook = (): Character => ({ ...CHARACTERS[0], id: 'custom', name: '' });
+
+export function loadLook(store?: Reader): Character {
+  const look = defaultLook();
+  let saved: Partial<Record<keyof Character, unknown>>;
+  try {
+    saved = JSON.parse(read(CHARACTER, store) ?? '{}') ?? {};
+  } catch {
+    return look;
+  }
+  // Take only values the creator could have produced.
+  for (const part of Object.keys(PALETTES) as (keyof typeof PALETTES)[]) {
+    if (PALETTES[part].includes(saved[part] as number)) look[part] = saved[part] as number;
+  }
+  if (HAIR_STYLES.some((s) => s.id === saved.hairStyle)) look.hairStyle = saved.hairStyle as Character['hairStyle'];
+  if (typeof saved.name === 'string' && checkName(saved.name) === null) look.name = saved.name;
+  if (saved.heightCm === 175 || saved.heightCm === 180) look.heightCm = saved.heightCm;
+  return look;
+}
+
+export const saveLook = (look: Character, store?: Writer) => write(CHARACTER, JSON.stringify(look), store);
 export const loadMoves = (store?: Reader) => readList(MOVES, store).filter((m): m is string => typeof m === 'string');
 export const loadSound = (store?: Reader) => read(SOUND, store) !== 'off';
 export const saveSound = (on: boolean, store?: Writer) => write(SOUND, on ? 'on' : 'off', store);

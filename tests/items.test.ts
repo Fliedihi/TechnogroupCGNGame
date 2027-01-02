@@ -3,8 +3,8 @@ import { CLUBS } from '../src/data/clubs';
 import cologne from '../src/data/cologne.json';
 import { buildGrid, isWalkable, project, reachable, type MapData, type Point } from '../src/rules/map';
 import { sellerSpot, spawnItems } from '../src/rules/items';
-import { addRecord, loadRecords, renameRecord } from '../src/rules/records';
-import { loadMoves, loadName, loadSound, saveMoves, saveName, saveSound, loadSide, saveSide } from '../src/rules/storage';
+import { addRecord, loadRecords } from '../src/rules/records';
+import { loadMoves, loadSound, saveMoves, saveSound, loadSide, saveSide } from '../src/rules/storage';
 
 const map = cologne as unknown as MapData;
 const grid = buildGrid(map);
@@ -55,17 +55,6 @@ test('blocked or broken storage gives empty lists', () => {
   const broken = { getItem: () => '{"not":"a list"', setItem: () => {} };
   expect(loadMoves(broken)).toEqual([]);
   expect(loadRecords({ getItem: () => '{"a":1}' })).toEqual([]);
-});
-test('a new name is put on the record just made', () => {
-  const store = memory();
-  addRecord(record(10), store);
-  const mine = record(20);
-  addRecord(mine, store);
-  renameRecord(mine, 'Mats', store);
-  expect(loadRecords(store).map((r) => r.nickname)).toEqual(['Mats', 'Ric']);
-  saveName('Mats', store);
-  expect(loadName(store)).toBe('Mats');
-  expect(loadName(blocked)).toBeNull();
 });
 test('sound is on until switched off', () => {
   const store = memory();

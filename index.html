@@ -7,6 +7,26 @@
     <style>
       html, body, #game { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #141021; }
       body { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #creator { position: fixed; inset: 0; z-index: 1; overflow-y: auto; touch-action: pan-y; box-sizing: border-box;
+        padding: 12px max(12px, calc(50% - 210px)) 0; background: #141021; color: #f5f0ff; font: bold 17px monospace; text-align: center; }
+      #creator h1 { margin: 4px 0 8px; font-size: 24px; color: #ffd23f; }
+      /* the preview stays in sight while colours are picked further down */
+      #creator canvas { position: sticky; top: 0; z-index: 1; display: block; margin: 0 auto 10px; width: 180px; height: 96px;
+        image-rendering: pixelated; background: #2a2147; box-shadow: 0 0 0 6px #141021; }
+      #creator .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+      #creator .row > * { flex: 1; }
+      #creator .hairstyle > button { flex: 0 0 64px; }
+      #creator label, #creator legend { color: #ffd23f; }
+      #creator input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 10px; font: bold 18px monospace; text-align: center;
+        user-select: text; -webkit-user-select: text; color: #f5f0ff; background: #2a2147; border: 2px solid #9b5de5; }
+      #creator .error { margin: 4px 0; min-height: 1.2em; color: #ff8fab; }
+      #creator fieldset { border: 0; margin: 6px 0; padding: 0; }
+      #creator .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+      #creator button { font: inherit; font-size: 15px; color: #f5f0ff; background: #453a6e; border: 3px solid transparent; min-height: 44px; }
+      #creator .swatches button { width: 38px; padding: 0; min-height: 40px; border-color: #453a6e; }
+      #creator button[aria-pressed='true'] { border-color: #ffd23f; outline: 2px solid #ffd23f; }
+      #creator #start { position: sticky; bottom: 0; width: 100%; margin: 10px 0 0; padding: 14px; font-size: 20px; background: #9b5de5;
+        box-shadow: 0 0 0 12px #141021; margin-bottom: 12px; }
     </style>
   </head>
   <body>

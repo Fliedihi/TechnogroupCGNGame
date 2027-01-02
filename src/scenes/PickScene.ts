@@ -1,48 +1,112 @@
 import * as Phaser from 'phaser';
-import { CHARACTERS } from '../data/characters';
-import { loadLast, loadSide, saveLast, saveSide } from '../rules/storage';
-import { button } from './button';
-import { onTap } from '../rules/tap';
-import { figureTexture } from './figure';
-import { label } from './text';
+import { CHARACTERS, HAIR_STYLES, PALETTES, type Character } from '../data/characters';
+import { figurePixels } from '../rules/figurePixels';
+import { checkName } from '../rules/names';
+import { loadLook, loadSide, saveLook, saveSide } from '../rules/storage';
+import { css, paint } from './figure';
 
+const PARTS: Record<keyof typeof PALETTES, string> = {
+  skin: 'Haut / Skin', hair: 'Haare / Hair', shirt: 'Shirt', trousers: 'Hose / Trousers', shoes: 'Schuhe / Shoes',
+};
+
+/** The character creator is a plain web form, so the phone keyboard and scrolling just work. */
 export class PickScene extends Phaser.Scene {
   constructor() {
     super('Pick');
   }
 
   create() {
-    const { width, height } = this.scale;
-    const last = loadLast();
-    label(this, width / 2, height * 0.12, 'One Night\nin Cologne', 30, '#ffd23f').setOrigin(0.5);
-    label(this, width / 2, height * 0.28, 'Wer bist du heute?', 20).setOrigin(0.5);
+    const look: Character = loadLook();
+    let side: 'left' | 'right' = loadSide();
 
-    const column = Math.min(width / CHARACTERS.length, 160);
-    const scale = Math.max(3, Math.min(5, Math.floor(column / 24)));
-    const feet = height * 0.68;
-    CHARACTERS.forEach((who, i) => {
-      const x = width / 2 + (i - (CHARACTERS.length - 1) / 2) * column;
-      const card = this.add
-        .rectangle(x, feet - scale * 10, column - 10, scale * 38, 0x2a2147)
-        .setStrokeStyle(3, who.id === last ? 0xffd23f : 0x453a6e)
-        .setInteractive();
-      this.add.image(x, feet, figureTexture(this, who)).setOrigin(0.5, 1).setScale(scale);
-      label(this, x, feet + 12, who.name, 18).setOrigin(0.5);
-      onTap(card, () => {
-        saveLast(who.id);
-        this.scene.start('Map', { characterId: who.id });
+    const form = document.createElement('form');
+    form.id = 'creator';
+    form.noValidate = true;
+    form.innerHTML = `
+      <h1>One Night in Cologne</h1>
+      <canvas width="60" height="32" aria-label="Your character"></canvas>
+      <div class="row presets">${CHARACTERS.map((c) => `<button type="button" data-preset="${c.id}">${c.name}</button>`).join('')}</div>
+      <label for="name">Name</label>
+      <input id="name" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nickname, not your full name" />
+      <p class="error" role="alert"></p>
+      <div class="row hairstyle">
+        <button type="button" data-hair="-1" aria-label="Previous hairstyle">◀</button>
+        <span></span>
+        <button type="button" data-hair="1" aria-label="Next hairstyle">▶</button>
+      </div>
+      ${Object.entries(PARTS).map(([part, title]) => `
+        <fieldset><legend>${title}</legend><div class="swatches">
+          ${PALETTES[part as keyof typeof PALETTES].map((c, i) =>
+            `<button type="button" data-part="${part}" data-color="${c}" style="background:${css(c)}" aria-label="${title} ${i + 1}"></button>`).join('')}
+        </div></fieldset>`).join('')}
+      <div class="row"><span>Joystick</span>
+        <button type="button" data-side="left">links / left</button>
+        <button type="button" data-side="right">rechts / right</button>
+      </div>
+      <button type="submit" id="start">Los geht's / Start</button>`;
+    document.body.append(form);
+
+    const name = form.querySelector('input')!;
+    const error = form.querySelector('.error')!;
+    const canvas = form.querySelector('canvas')!;
+    name.value = look.name;
+
+    const show = () => {
+      const ctx = canvas.getContext('2d')!;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      (['down', 'right', 'up'] as const).forEach((view, i) => {
+        const art = figurePixels(look, view, 0);
+        paint(ctx, art, 2 + i * 20, canvas.height - art.height);
       });
+      const hair = HAIR_STYLES.findIndex((s) => s.id === look.hairStyle);
+      form.querySelector('.hairstyle span')!.textContent = `${HAIR_STYLES[hair].name}  ${hair + 1}/${HAIR_STYLES.length}`;
+      for (const b of form.querySelectorAll<HTMLButtonElement>('[data-part]')) {
+        b.setAttribute('aria-pressed', String(look[b.dataset.part as keyof typeof PALETTES] === Number(b.dataset.color)));
+      }
+      for (const b of form.querySelectorAll<HTMLButtonElement>('[data-side]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.side === side));
+      }
+    };
+
+    form.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest('button');
+      if (!button || button.type === 'submit') return;
+      const { preset, hair, part, color } = button.dataset;
+      if (preset) {
+        const chosen = CHARACTERS.find((c) => c.id === preset)!;
+        // A name the player typed stays; an empty one or another preset's name follows the preset.
+        if (!name.value.trim() || CHARACTERS.some((c) => c.name === name.value)) name.value = chosen.name;
+        Object.assign(look, chosen, { id: 'custom' });
+      }
+      if (hair) {
+        const at = HAIR_STYLES.findIndex((s) => s.id === look.hairStyle);
+        look.hairStyle = HAIR_STYLES[(at + Number(hair) + HAIR_STYLES.length) % HAIR_STYLES.length].id;
+      }
+      if (part) look[part as keyof typeof PALETTES] = Number(color);
+      if (button.dataset.side) {
+        side = button.dataset.side as 'left' | 'right';
+        saveSide(side);
+      }
+      show();
+    });
+    name.addEventListener('input', () => (error.textContent = ''));
+    // Typing must not steer the game.
+    name.addEventListener('keydown', (e) => e.stopPropagation());
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const problem = checkName(name.value);
+      if (problem) {
+        error.textContent = problem;
+        name.scrollIntoView({ block: 'center' });
+        return;
+      }
+      name.blur();
+      look.name = name.value.trim();
+      saveLook(look);
+      this.scene.start('Map', { look });
     });
 
-    const side = loadSide();
-    const text = side === 'left' ? 'Joystick: links / left' : 'Joystick: rechts / right';
-    button(this, width / 2, height * 0.86, Math.min(width - 24, 300), 46, text, () => {
-      saveSide(side === 'left' ? 'right' : 'left');
-      this.scene.restart();
-    });
-
-    const redraw = () => this.scene.restart();
-    this.scale.on('resize', redraw);
-    this.events.once('shutdown', () => this.scale.off('resize', redraw));
+    this.events.once('shutdown', () => form.remove());
+    show();
   }
 }

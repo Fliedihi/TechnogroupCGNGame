@@ -50,9 +50,28 @@ const fail = (text) => { throw new Error(text); };
   await page.goto(url);
   await page.waitForTimeout(1000);
   await shot(page, '1-picker');
-  await tap(width / 2 + Math.min(width / 3, 160), height * 0.62); // third card: Ric
+  // The creator: a rude name is refused, then Ric with a mohawk.
+  const start = async () => {
+    await page.tap('#start');
+    await page.waitForTimeout(1200);
+  };
+  await page.tap('[data-preset=ric]');
+  await page.fill('#name', 'Arschloch');
+  await page.tap('#start');
+  if (!(await page.isVisible('#creator')) || !(await page.textContent('.error')).includes('another name')) fail('a rude name got through');
+  await page.fill('#name', '');
+  await page.type('#name', 'Wasd Ric');
+  if ((await page.inputValue('#name')) !== 'Wasd Ric') fail('could not type the name');
+  for (let i = 0; i < 5; i++) await page.tap('[data-hair="1"]'); // dreads -> mohawk
+  await page.tap('[data-part=shirt][data-color="15672124"]'); // 0xef233c
+  await page.evaluate(() => document.querySelector('#creator').scrollTo(0, 0));
+  await shot(page, 'creator');
+  await page.evaluate(() => document.querySelector('#creator').scrollTo(0, 9999));
+  await shot(page, 'creator-more');
+  await start();
   await page.waitForTimeout(1500);
-  if (!(await map('m.player.texture.key')).startsWith('figure-ric')) fail('Ric was not picked');
+  if (!(await map('m.player.texture.key')).includes('-mohawk-')) fail('the creator choice did not reach the map');
+  if ((await map('m.who.name')) !== 'Wasd Ric' || (await page.isVisible('#creator'))) fail('the form did not hand over');
   await shot(page, '2-map');
 
   const before = await map('({ ...m.pos })');
@@ -116,8 +135,7 @@ const fail = (text) => { throw new Error(text); };
   await page.waitForTimeout(500);
   if (!(await page.evaluate(() => window.__game.scene.isActive('End')))) fail('lifting the thumb skipped the end screen');
   await press('End', 'Noch eine Nacht');
-  await tap(width / 2, height * 0.62);
-  await page.waitForTimeout(1200);
+  await start();
 
   // The club list: pick one and get the way drawn; the minimap shows a part of the city.
   const plus = await page.evaluate(() => window.__game.scene.getScene('Hud').layout.minimap);
@@ -203,8 +221,12 @@ const fail = (text) => { throw new Error(text); };
   await shot(page, 'results');
   if (!(await active('End'))) fail('no results screen');
   await press('End', 'Noch eine Nacht');
-  await tap(width / 2, height * 0.62);
-  await page.waitForTimeout(1200);
+  if ((await page.inputValue('#name')) !== 'Wasd Ric') fail('the character was forgotten');
+  // Typing after a night still works: the game does not swallow W, A, S or D.
+  await page.fill('#name', '');
+  await page.type('#name', 'Dawsa');
+  if ((await page.inputValue('#name')) !== 'Dawsa') fail('keys were swallowed after a night');
+  await start();
   if (!(await map('m.run.moves.includes("shuffle")'))) fail('the learned move was forgotten');
 
   if (await map('m.route.length')) fail('last night\'s route is still there');
@@ -232,11 +254,9 @@ const fail = (text) => { throw new Error(text); };
   // Joystick on the right, chosen at the character picker.
   await page.goto(url);
   await page.waitForTimeout(900);
-  await tap(width / 2, height * 0.86);
-  await page.waitForTimeout(400);
+  await page.tap('[data-side=right]');
   await shot(page, 'picker-right');
-  await tap(width / 2, height * 0.62);
-  await page.waitForTimeout(1200);
+  await start();
   const from = await map('({ ...m.pos })');
   await touch('touchStart', width - 100, height * 0.7);
   await touch('touchMove', width - 150, height * 0.7);

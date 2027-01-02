@@ -13,11 +13,3 @@ export function addRecord(record: ScoreRecord, store?: Reader & Writer): void {
   const best = [...loadRecords(store), record].sort((a, b) => b.score - a.score).slice(0, KEEP);
   write(KEY, JSON.stringify(best), store);
 }
-
-export function renameRecord(record: ScoreRecord, nickname: string, store?: Reader & Writer): void {
-  const list = loadRecords(store);
-  const mine = list.find((r) => JSON.stringify(r) === JSON.stringify(record));
-  if (!mine) return;
-  mine.nickname = nickname;
-  write(KEY, JSON.stringify(list), store);
-}

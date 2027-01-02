@@ -23,7 +23,8 @@ const fail = (text) => { throw new Error(text); };
     await page.goto(url);
     await page.evaluate(() => localStorage.clear());
     await page.waitForTimeout(800);
-    await page.touchscreen.tap(325, 664 * 0.62);
+    await page.tap('[data-preset=ric]');
+    await page.tap('#start');
     await page.waitForTimeout(1200);
     await page.evaluate((run) => {
       const m = window.__game.scene.getScene('Map');
