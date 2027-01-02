@@ -1,0 +1,127 @@
+import * as Phaser from 'phaser';
+import { DELIVERY, DRINK, SHIFT } from '../config';
+import { CLUBS, type Place } from '../data/clubs';
+import { MOVES } from '../data/moves';
+import { PEOPLE, TEACHER, type Person } from '../data/people';
+import { buyMove, deliver, drink, shift, takeRecords, type Game } from '../rules/game';
+import { clockText } from '../rules/night';
+import { saveMoves } from '../rules/storage';
+import { button } from './button';
+import { figureTexture } from './figure';
+import type { MapScene } from './MapScene';
+import { label } from './text';
+
+type Room = 'floor' | 'teacher' | 'jobs';
+
+export class ClubScene extends Phaser.Scene {
+  private club!: Place;
+  private room: Room = 'floor';
+  private message = '';
+  private target!: Place;
+
+  constructor() {
+    super('Club');
+  }
+
+  create({ club }: { club: Place }) {
+    this.club = club;
+    this.room = 'floor';
+    const others = CLUBS.filter((c) => c.id !== club.id);
+    this.target = Phaser.Utils.Array.GetRandom(others);
+
+    const before = this.map.run;
+    this.map.run = deliver(before, club.id);
+    this.message = this.map.run === before ? '' : `Record case delivered: +${DELIVERY.pay} €`;
+
+    const redraw = () => this.draw();
+    this.scale.on('resize', redraw);
+    this.events.on('wake', redraw);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', redraw);
+      this.events.off('wake', redraw);
+    });
+    this.draw();
+  }
+
+  private get map() {
+    return this.scene.get('Map') as MapScene;
+  }
+
+  /** Runs a rule, then shows what happened. A night that just ended leaves the club. */
+  private act(rule: (g: Game) => Game, done: string) {
+    const before = this.map.run;
+    this.map.run = rule(before);
+    if (this.map.run !== before) this.message = done;
+    if (this.map.run.night.over) return this.map.leaveClub();
+    this.draw();
+  }
+
+  private person(who: Person, y: number) {
+    const { width } = this.scale;
+    this.add.image(width / 2, y, figureTexture(this, who.look)).setOrigin(0.5, 1).setScale(3);
+    label(this, width / 2, y + 6, who.name, 12, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, y + 24, who.line, 11).setOrigin(0.5, 0).setWordWrapWidth(Math.min(width - 24, 340));
+  }
+
+  private draw() {
+    for (const old of [...this.children.list]) old.destroy(); // removing alone leaves buttons tappable
+    const { width, height } = this.scale;
+    const run = this.map.run;
+    const wide = Math.min(width - 24, 340);
+    const short = height < 520;
+
+    this.add.rectangle(0, 0, width, height, 0x1a1030).setOrigin(0);
+    label(this, width / 2, 8, this.club.name, 20, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, 34, `${clockText(run.night)}  ⚡${Math.round(run.night.energy)}  ${run.money} €`, 14)
+      .setOrigin(0.5, 0);
+
+    const rows: [string, () => void, boolean, number?][] = [];
+    if (this.room === 'floor') {
+      if (!short) this.person(run.met.includes(this.club.id) ? PEOPLE[this.club.id] : { ...PEOPLE[this.club.id], name: '???', line: 'Buy a drink to say hello.' }, height * 0.25);
+      rows.push(
+        ['Tanzen / Dance', () => this.map.openDance(), true, 0x9b5de5],
+        [`Bar: drink ${DRINK.price} €`, () => this.act((g) => drink(g, this.club.id), `Prost! ${PEOPLE[this.club.id].name} says hi.`), run.money >= DRINK.price],
+        ['Tanzlehrer / Teacher', () => this.go('teacher'), true],
+        ['Jobs', () => this.go('jobs'), true],
+        ['Raus / Leave', () => this.map.leaveClub(), true, 0x2a2147],
+      );
+    } else if (this.room === 'teacher') {
+      if (!short) this.person(TEACHER, height * 0.22);
+      for (const move of MOVES.filter((m) => m.price > 0)) {
+        const owned = run.moves.includes(move.id);
+        rows.push([
+          `${move.name}  ${owned ? '✓ learned' : `${move.price} €`}\n⚡${move.energy} per dance  ★${move.points} per beat`,
+          () => this.learn(move.id, move.name),
+          !owned && run.money >= move.price,
+        ]);
+      }
+      rows.push(['Zurück / Back', () => this.go('floor'), true, 0x2a2147]);
+    } else {
+      const carrying = CLUBS.find((c) => c.id === run.delivery);
+      rows.push(
+        [`Cloakroom shift: +${SHIFT.pay} €\n${SHIFT.minutes} min  ⚡${SHIFT.energy}`,
+          () => this.act((g) => shift(g, this.club.id), `Shift done: +${SHIFT.pay} €`), !run.shifts.includes(this.club.id)],
+        [carrying ? `Carrying records to\n${carrying.name}` : `Records to ${this.target.name}\n+${DELIVERY.pay} €  ⚡${DELIVERY.energy}`,
+          () => this.act((g) => takeRecords(g, this.club.id, this.target.id), `Take the case to ${this.target.name}.`), !carrying],
+        ['Zurück / Back', () => this.go('floor'), true, 0x2a2147],
+      );
+    }
+
+    const row = Math.min(54, (height - (short ? 90 : height * 0.25 + 100)) / rows.length);
+    const top = height - row * rows.length - 8;
+    label(this, width / 2, top - 6, this.message, 12, '#80ed99').setOrigin(0.5, 1).setWordWrapWidth(width - 20);
+    rows.forEach(([text, action, enabled, color], i) =>
+      button(this, width / 2, top + row * (i + 0.5), wide, row - 6, text, action, color, enabled));
+  }
+
+  private learn(id: string, name: string) {
+    this.act((g) => buyMove(g, id), `You learned the ${name}!`);
+    saveMoves(this.map.run.moves);
+  }
+
+  private go(room: Room) {
+    this.room = room;
+    this.message = '';
+    this.draw();
+  }
+}

@@ -1,5 +1,5 @@
 export type Character = {
-  id: 'nadine' | 'nathalie' | 'ric';
+  id: string;
   name: string;
   heightCm: number;
   skin: number;

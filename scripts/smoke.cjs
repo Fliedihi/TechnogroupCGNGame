@@ -20,6 +20,20 @@ const fail = (text) => { throw new Error(text); };
   const tap = (x, y) => page.touchscreen.tap(x, y);
   const map = (fn) => page.evaluate(`(() => { const m = window.__game.scene.getScene('Map'); return ${fn}; })()`);
 
+  // Buttons are found by their caption, wherever the layout puts them.
+  const where = (scene, text) => page.evaluate(([scene, text]) => {
+    for (const child of window.__game.scene.getScene(scene).children.list) {
+      if (child.type === 'Container' && child.list.some((c) => c.text?.includes(text))) return { x: child.x, y: child.y };
+    }
+    return null;
+  }, [scene, text]);
+  const press = async (scene, text) => {
+    const at = (await where(scene, text)) ?? fail(`no button "${text}" in ${scene}`);
+    await tap(at.x, at.y);
+    await page.waitForTimeout(400);
+  };
+  const active = (scene) => page.evaluate((s) => window.__game.scene.isActive(s), scene);
+
   await page.goto(url);
   await page.waitForTimeout(1000);
   await shot(page, '1-picker');
@@ -57,13 +71,14 @@ const fail = (text) => { throw new Error(text); };
   await shot(page, '4-tram');
   await tap(width / 2, height / 2 - 24 * 5); // first destination
   await page.waitForTimeout(800);
-  const rode = await map('({ ...m.pos, minutes: m.night.minutes })');
+  const rode = await map('({ ...m.pos, minutes: m.run.night.minutes })');
   if (Math.hypot(rode.x - before.x, rode.y - before.y) < 50) fail('the tram did not move the player');
   await shot(page, '5-arrived');
 
   // A walking thumb lifted over a tram row or the end button must not press it.
   const thumb = { x: width * 0.45, y: height * 0.85, id: 1 };
-  const rowThumb = { x: width * 0.45, y: height / 2 + 24 * 5, id: 1 }; // lies over the last destination
+  const rowThumb = { x: width * 0.45, y: height / 2 + 24 * 5, id: 1 };
+  const endThumb = { x: width * 0.45, y: height - 36, id: 1 }; // lies over the last destination
   const finger = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
   await page.evaluate((p) => Object.assign(window.__game.scene.getScene('Map').pos, p), before);
   await page.waitForTimeout(300);
@@ -81,22 +96,78 @@ const fail = (text) => { throw new Error(text); };
   await tap(width / 2, height / 2 + 24 * 7); // Back
   await page.waitForTimeout(300);
 
-  await finger('touchStart', [thumb]);
-  await page.evaluate(() => { window.__game.scene.getScene('Map').night.minutes = 599.9; });
+  await finger('touchStart', [endThumb]);
+  await page.evaluate(() => { window.__game.scene.getScene('Map').run.night.minutes = 599.9; });
   await page.waitForTimeout(1000);
   await finger('touchEnd', []);
   await page.waitForTimeout(500);
   if (!(await page.evaluate(() => window.__game.scene.isActive('End')))) fail('lifting the thumb skipped the end screen');
-  await tap(width / 2, height * 0.85);
-  await page.waitForTimeout(500);
+  await press('End', 'Noch eine Nacht');
   await tap(width / 2, height * 0.62);
   await page.waitForTimeout(1200);
+
+  // Into a club: meet someone, learn a move, dance it.
+  const run = () => map('({ money: m.run.money, moves: m.run.moves, points: m.run.dancePoints, met: m.run.met, energy: m.run.night.energy })');
+  await page.evaluate(() => {
+    const m = window.__game.scene.getScene('Map');
+    m.pos = { x: (6.91706 - 6.88) * 111320 * Math.cos((50.94 * Math.PI) / 180) / 2.5, y: (50.962 - 50.95184) * 111320 / 2.5 };
+    m.run = { ...m.run, money: 100 };
+  });
+  await page.waitForTimeout(500);
+  await press('Hud', 'Rein');
+  await shot(page, 'club');
+  await press('Club', 'Bar: drink');
+  await press('Club', 'Tanzlehrer');
+  await shot(page, 'teacher');
+  const lesson = (await where('Club', 'Shuffle')) ?? fail('no Shuffle lesson');
+  await tap(lesson.x, lesson.y);
+  await tap(lesson.x, lesson.y); // twice in a hurry: charged once
+  await page.waitForTimeout(400);
+  let now = await run();
+  if (!now.moves.includes('shuffle') || now.money !== 100 - 4 - 20) fail(`lesson: ${JSON.stringify(now)}`);
+  if (!now.met.includes('ehrenfeld')) fail('the drink met nobody');
+  await press('Club', 'Back');
+  await press('Club', 'Jobs');
+  await shot(page, 'jobs');
+  await press('Club', 'Cloakroom');
+  await press('Club', 'Records to');
+  await press('Club', 'Back');
+  await press('Club', 'Tanzen');
+  await shot(page, 'moves');
+  await press('Dance', 'Shuffle');
+  for (let i = 0; i < 8; i++) {
+    // Tap each beat as it comes up.
+    await page.waitForFunction((beat) => {
+      const d = window.__game.scene.getScene('Dance').d;
+      return d.time >= (4 + beat) * (60 / 130) - 0.03;
+    }, i, { polling: 'raf' });
+    await tap(width / 2, height / 2);
+    if (i === 3) await shot(page, 'dancing');
+  }
+  await page.waitForTimeout(700);
+  await shot(page, 'danced');
+  const energy = now.energy;
+  now = await run();
+  if (now.points < 100) fail(`dancing on the beat scored only ${now.points}`);
+  if (!(now.energy < energy)) fail('dancing cost no energy');
+  await press('Dance', 'Weiter');
+  await press('Club', 'Leave');
+  if (!(await active('Map')) || !(await active('Hud'))) fail('did not get back to the street');
+  await shot(page, 'street');
+  await page.evaluate(() => { window.__game.scene.getScene('Map').run.night.minutes = 599.9; });
+  await page.waitForTimeout(900);
+  await shot(page, 'results');
+  if (!(await active('End'))) fail('no results screen');
+  await press('End', 'Noch eine Nacht');
+  await tap(width / 2, height * 0.62);
+  await page.waitForTimeout(1200);
+  if (!(await map('m.run.moves.includes("shuffle")'))) fail('the learned move was forgotten');
 
   await page.setViewportSize({ width: height, height: width });
   await page.waitForTimeout(800);
   await shot(page, '6-landscape');
 
-  await page.evaluate(() => { window.__game.scene.getScene('Map').night.minutes = 599.9; });
+  await page.evaluate(() => { window.__game.scene.getScene('Map').run.night.minutes = 599.9; });
   await page.waitForTimeout(1000);
   await shot(page, '7-end');
   if (!(await page.evaluate(() => window.__game.scene.isActive('End')))) fail('the night did not end');

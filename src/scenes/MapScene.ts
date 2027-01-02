@@ -1,12 +1,17 @@
 import * as Phaser from 'phaser';
-import { CLUB_RANGE } from '../config';
+import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, SOLD_PILL, GAME_VERSION } from '../config';
 import { CHARACTERS, type Character } from '../data/characters';
 import { CLUBS, type Place } from '../data/clubs';
 import cologne from '../data/cologne.json';
 import { STOPS } from '../data/stops';
 import { buildGrid, project, type MapData, type Point } from '../rules/map';
 import { step } from '../rules/movement';
-import { newNight, tick, type Night } from '../rules/night';
+import { buyPill, collectBottles, collectPill, enter, newGame, score, skillLevel, type Game } from '../rules/game';
+import { sellerSpot, spawnItems, type Item } from '../rules/items';
+import { tick } from '../rules/night';
+import { addRecord, type ScoreRecord } from '../rules/records';
+import { loadMoves, loadName } from '../rules/storage';
+import { itemTexture } from './itemTexture';
 import { facing, walkFrame, type Facing } from '../rules/pose';
 import { nearbyStop, ride } from '../rules/tram';
 import { figureTexture } from './figure';
@@ -18,13 +23,13 @@ const map = cologne as unknown as MapData;
 const grid = buildGrid(map);
 
 export class MapScene extends Phaser.Scene {
-  night: Night = newNight();
+  run: Game = newGame();
+  who!: Character;
+  private items: (Item & { image: Phaser.GameObjects.Image })[] = [];
   pos: Point = { x: 0, y: 0 };
-  visited = new Set<string>();
   private player!: Phaser.GameObjects.Image;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private walked = 0;
-  private who!: Character;
   private view: Facing = 'down';
 
   constructor() {
@@ -37,15 +42,21 @@ export class MapScene extends Phaser.Scene {
     this.who = who;
     this.view = 'down';
     this.walked = 0;
-    this.night = newNight();
+    this.run = newGame(loadMoves());
     this.pos = project(start.lat, start.lon);
-    this.visited = new Set();
 
     this.add.image(0, 0, mapTexture(this, map, grid)).setOrigin(0);
     for (const club of CLUBS) {
       const p = project(club.lat, club.lon);
       label(this, p.x, p.y - 44, club.name, 10).setOrigin(0.5).setBackgroundColor('#100c1c');
     }
+    this.items = spawnItems(map, grid).map((item) => ({
+      ...item,
+      image: this.add.image(item.x, item.y, itemTexture(this, item.kind)).setDepth(5),
+    }));
+    const gerd = sellerSpot();
+    this.add.image(gerd.x - 14, gerd.y, itemTexture(this, 'pill')).setScale(2).setDepth(5);
+    label(this, gerd.x - 14, gerd.y + 18, 'Glitzer-Gerd', 8).setOrigin(0.5).setBackgroundColor('#100c1c').setDepth(5);
     this.player = this.add.image(this.pos.x, this.pos.y, figureTexture(this, who)).setOrigin(0.5, 0.9).setDepth(10);
     this.cameras.main.setBounds(0, 0, map.width, map.height).setZoom(2).startFollow(this.player, true);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -74,12 +85,52 @@ export class MapScene extends Phaser.Scene {
     // Turns even when a wall is in the way.
     this.view = facing(dir, this.view);
     this.pose(walkFrame(this.walked));
-    this.night = tick(this.night, dt, walking);
+    this.run = { ...this.run, night: tick(this.run.night, dt, walking) };
+    this.pickUp();
 
     const club = this.clubHere();
-    if (club) this.visited.add(club.name);
-    hud.show(this.night, club, nearbyStop(next), next);
-    if (this.night.over) this.finish();
+    hud.show(this.run, club, nearbyStop(next), this.atSeller(), next);
+    if (this.run.night.over) this.finish();
+  }
+
+  private atSeller() {
+    const s = sellerSpot();
+    return Math.hypot(s.x - this.pos.x, s.y - this.pos.y) <= SELLER_RANGE;
+  }
+
+  private pickUp() {
+    this.items = this.items.filter((item) => {
+      if (this.run.night.over || Math.hypot(item.x - this.pos.x, item.y - this.pos.y) > PICKUP_RANGE) return true;
+      this.run = item.kind === 'pill' ? collectPill(this.run) : collectBottles(this.run);
+      item.image.destroy();
+      return false;
+    });
+  }
+
+  buyFromGerd() {
+    if (this.atSeller() && this.run.money >= SOLD_PILL.price) this.run = buyPill(this.run);
+  }
+
+  enterClub(club: Place) {
+    if (this.run.night.over) return;
+    this.run = enter(this.run, club.id);
+    this.scene.stop('Hud');
+    this.scene.pause();
+    this.scene.launch('Club', { club });
+  }
+
+  openDance() {
+    this.scene.sleep('Club');
+    this.scene.launch('Dance');
+  }
+
+  leaveClub() {
+    this.scene.stop('Dance');
+    this.scene.stop('Club');
+    this.input.keyboard?.resetKeys();
+    this.scene.resume();
+    if (this.run.night.over) this.finish();
+    else this.scene.launch('Hud');
   }
 
   private pose(frame: 0 | 1 | 2) {
@@ -96,17 +147,25 @@ export class MapScene extends Phaser.Scene {
   }
 
   takeTram(from: Place, to: Place) {
-    this.night = ride(this.night, from, to);
+    this.run = { ...this.run, night: ride(this.run.night, from, to) };
     this.pos = project(to.lat, to.lon);
     this.walked = 0;
     this.pose(0);
     this.player.setPosition(this.pos.x, this.pos.y);
     this.cameras.main.centerOn(this.pos.x, this.pos.y);
-    if (this.night.over) this.finish();
+    if (this.run.night.over) this.finish();
   }
 
   private finish() {
     this.scene.stop('Hud');
-    this.scene.start('End', { over: this.night.over, visited: [...this.visited] });
+    const record: ScoreRecord = {
+      nickname: loadName() ?? this.who.name,
+      character: this.who.id,
+      score: score(this.run),
+      date: new Date().toISOString().slice(0, 10),
+      version: GAME_VERSION,
+    };
+    addRecord(record);
+    this.scene.start('End', { run: this.run, level: skillLevel(this.run), record });
   }
 }

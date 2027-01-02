@@ -1,7 +1,7 @@
 import type { Point } from './map';
 
 export type Rect = { x: number; y: number; width: number; height: number };
-export type Hud = { clock: Point; energy: Point; minimap: Rect; banner: Point; stickZone: Rect; tramButton: Point; credit: Point };
+export type Hud = { clock: Point; energy: Point; minimap: Rect; banner: Point; stickZone: Rect; tramButton: Point; action: Point; credit: Point };
 
 export const ENERGY_BAR_WIDTH = 120;
 export const TRAM_BUTTON = { width: 88, height: 56 };
@@ -18,6 +18,7 @@ export function hudLayout(w: number, h: number): Hud {
     banner: { x: w / 2, y: minimap.y + minimap.height + 10 },
     stickZone: { x: 0, y: top, width: Math.min(Math.round(w * 0.6), 400), height: h - top - 24 },
     tramButton: { x: w - TRAM_BUTTON.width / 2 - 12, y: h - TRAM_BUTTON.height / 2 - 32 },
+    action: { x: w - TRAM_BUTTON.width / 2 - 12, y: h - TRAM_BUTTON.height * 1.5 - 42 }, // Rein / buy
     credit: { x: w - 6, y: h - 4 },
   };
 }

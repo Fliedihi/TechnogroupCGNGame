@@ -42,3 +42,4 @@ export const PICKUP_RANGE = 14;
 export const SCORE_PER_CLUB = 100;
 export const SCORE_PER_PERSON = 50;
 export const GAME_VERSION = '0.2.0';
+export const SELLER_RANGE = 24;
