@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { CLOAKROOM, DELIVERY, DRINK, SHIFT } from '../config';
-import { answer, correct, isOver, newCloakroom, remembering, wait, type Cloakroom } from '../rules/cloakroom';
+import { answer, correct, isOver, newCloakroom, remembering, round, wait, type Cloakroom } from '../rules/cloakroom';
+import { objectTexture } from './objectTexture';
 import { CLUBS, type Place } from '../data/clubs';
 import { MOVES } from '../data/moves';
 import { PEOPLE, TEACHER, type Person } from '../data/people';
@@ -162,19 +163,22 @@ export class ClubScene extends Phaser.Scene {
     const c = this.coats;
     this.add.rectangle(0, 0, width, height, 0x1a1030).setOrigin(0);
     label(this, width / 2, 12, 'Garderobe', 24, '#ffd23f').setOrigin(0.5, 0);
-    const ask = remembering(c)
-      ? `Remember the tickets! ${Math.ceil(CLOAKROOM.seconds - c.shown)}`
-      : `Guest ${c.answers.length + 1}/${c.asks.length}: ticket ${c.asks[c.answers.length]}`;
-    label(this, width / 2, 52, ask, 18).setOrigin(0.5, 0);
-    label(this, width / 2, 82, this.message, 17, '#80ed99').setOrigin(0.5, 0);
+    const look = remembering(c);
+    const { items, ask } = round(c);
+    label(this, width / 2, 50, `Guest ${c.answers.length + 1}/${c.rounds.length}`, 18).setOrigin(0.5, 0);
+    label(this, width / 2, 76, look ? `Look! ${Math.ceil(CLOAKROOM.seconds - c.shown)}` : 'Where was this?', 18).setOrigin(0.5, 0);
+    label(this, width / 2, 104, this.message, 17, '#80ed99').setOrigin(0.5, 0);
 
-    const size = Math.min((width - 40) / 3, (height - 140) / 2, 120);
-    c.tickets.forEach((ticket, i) => {
-      const x = width / 2 + ((i % 3) - 1) * (size + 6);
-      const y = 120 + size / 2 + Math.floor(i / 3) * (size + 6);
-      const hanger = button(this, x, y, size, size, remembering(c) ? `${ticket}` : '?', () => this.handOver(i));
+    const size = Math.max(60, Math.min((width - 30) / 2, (height - 232) / 2, 130));
+    items.forEach((item, i) => {
+      const x = width / 2 + (i % 2 ? 1 : -1) * (size / 2 + 4);
+      const y = 132 + size / 2 + Math.floor(i / 2) * (size + 8);
+      const hanger = button(this, x, y, size, size, look ? '' : '?', () => this.handOver(i));
       (hanger.list[1] as Phaser.GameObjects.Text).setFontSize(32);
+      if (look) this.add.image(x, y, objectTexture(this, item)).setScale(Math.floor((size - 16) / 10));
     });
+    // The thing this guest wants, shown only once the hangers are covered.
+    if (!look) this.add.image(width / 2, height - 46, objectTexture(this, items[ask])).setScale(7);
   }
 
   private handOver(hanger: number) {

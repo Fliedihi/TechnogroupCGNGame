@@ -155,16 +155,19 @@ const fail = (text) => { throw new Error(text); };
   // Cloakroom game: remember the tickets, then hand back all four coats.
   await press('Club', 'Cloakroom');
   await shot(page, 'coats-look');
-  await page.waitForFunction(() => window.__game.scene.getScene('Club').coats.shown >= 4, null, { timeout: 8000 });
-  await shot(page, 'coats-ask');
-  const size = Math.min((width - 40) / 3, (height - 140) / 2, 120);
   const cash = (await run()).money;
+  const size = Math.max(60, Math.min((width - 30) / 2, (height - 232) / 2, 130));
   for (let i = 0; i < 4; i++) {
+    await page.waitForFunction((i) => {
+      const c = window.__game.scene.getScene('Club').coats;
+      return c.answers.length === i && c.shown >= 3;
+    }, i, { timeout: 8000 });
+    if (i === 0) await shot(page, 'coats-ask');
     const hanger = await page.evaluate(() => {
       const c = window.__game.scene.getScene('Club').coats;
-      return c.tickets.indexOf(c.asks[c.answers.length]);
+      return c.rounds[c.answers.length].ask;
     });
-    await tap(width / 2 + ((hanger % 3) - 1) * (size + 6), 120 + size / 2 + Math.floor(hanger / 3) * (size + 6));
+    await tap(width / 2 + (hanger % 2 ? 1 : -1) * (size / 2 + 4), 132 + size / 2 + Math.floor(hanger / 2) * (size + 8));
     await page.waitForTimeout(350);
   }
   if ((await run()).money !== cash + 12) fail('four right coats did not pay 12');

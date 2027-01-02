@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { SOUND_LOOKAHEAD } from '../config';
 import { GROOVES, type Groove } from '../data/grooves';
 import type { Character } from '../data/characters';
 import { MOVES, type Move } from '../data/moves';
@@ -127,20 +128,23 @@ export class DanceScene extends Phaser.Scene {
 
   update(_time: number, deltaMs: number) {
     if (!this.dancing) return;
-    this.d = advance(this.d, deltaMs / 1000);
+    // Phaser's smoothed delta runs ahead of or behind the real clock after a hiccup; the beat must not.
+    this.d = advance(this.d, this.game.loop.rawDelta / 1000);
     const beat = beatLength(this.d);
     const half = Math.floor(this.d.time / (beat / 2));
     const [view, frame, dx] = STEPS[this.move!.id](half);
     this.figure?.setTexture(figureTexture(this, this.who, view, frame)).setFlipX(view === 'left')
       .setX(this.scale.width / 2 + dx * 2);
 
-    // The club's own beat, played from the count-in on: kick on the beat, bass and hat between.
-    if (half > this.heard) {
-      this.heard = half;
-      if (half % 2 === 0) kick(this);
+    // The club's own beat: kick on the beat, bass and hat between. Each sound is booked a
+    // little ahead on the audio clock, so a late frame cannot make the drums stumble.
+    while ((this.heard + 1) * (beat / 2) <= this.d.time + SOUND_LOOKAHEAD) {
+      const step = ++this.heard;
+      const delay = Math.max(0, step * (beat / 2) - this.d.time);
+      if (step % 2 === 0) kick(this, delay);
       else {
-        bass(this, this.groove.bass[Math.floor(half / 2) % this.groove.bass.length]);
-        if (this.groove.hats) hat(this);
+        bass(this, this.groove.bass[Math.floor(step / 2) % this.groove.bass.length], delay);
+        if (this.groove.hats) hat(this, delay);
       }
     }
 
