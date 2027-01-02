@@ -71,7 +71,7 @@ export function mapTexture(scene: Phaser.Scene, map: MapData, grid: Grid): strin
   return key;
 }
 
-const MINI_WIDTH = 510; // three times the widest minimap, so it stays sharp on phones
+const MINI_WIDTH = 1200; // the minimap shows a part of this, still sharp on phones
 
 /** A simplified city for the corner of the screen: river, streets and clubs only. */
 export function minimapTexture(scene: Phaser.Scene, map: MapData): string {
@@ -97,7 +97,7 @@ export function minimapTexture(scene: Phaser.Scene, map: MapData): string {
   CLUBS.forEach((club, i) => {
     const p = project(club.lat, club.lon);
     ctx.fillStyle = ROOFS[i % ROOFS.length];
-    ctx.fillRect(p.x - 55, p.y - 55, 110, 110);
+    ctx.fillRect(p.x - 30, p.y - 30, 60, 60);
   });
   ctx.restore();
   texture.refresh();

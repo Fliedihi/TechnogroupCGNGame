@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, GAME_VERSION } from '../config';
+import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, GAME_VERSION, TILE } from '../config';
 import { CHARACTERS, type Character } from '../data/characters';
 import { CLUBS, type Place } from '../data/clubs';
 import cologne from '../data/cologne.json';
@@ -13,6 +13,7 @@ import { addRecord, type ScoreRecord } from '../rules/records';
 import { loadMoves, loadName } from '../rules/storage';
 import { itemTexture } from './itemTexture';
 import { facing, walkFrame, type Facing } from '../rules/pose';
+import { distanceField, pathFrom } from '../rules/route';
 import { nearbyStop, ride } from '../rules/tram';
 import { figureTexture } from './figure';
 import type { HudScene } from './HudScene';
@@ -31,6 +32,12 @@ export class MapScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private walked = 0;
   private ended = false;
+  /** The club the player asked the way to, and the way there from where they stand. */
+  destination: Place | null = null;
+  route: Point[] = [];
+  private field?: Float64Array;
+  private routeFrom = '';
+  private line!: Phaser.GameObjects.Graphics;
   private view: Facing = 'down';
 
   constructor() {
@@ -44,13 +51,15 @@ export class MapScene extends Phaser.Scene {
     this.view = 'down';
     this.walked = 0;
     this.ended = false;
+    this.destination = null;
+    this.route = [];
     this.run = newGame(loadMoves());
     this.pos = project(start.lat, start.lon);
 
     this.add.image(0, 0, mapTexture(this, map, grid)).setOrigin(0);
     for (const club of CLUBS) {
       const p = project(club.lat, club.lon);
-      label(this, p.x, p.y - 44, club.name, 10).setOrigin(0.5).setBackgroundColor('#100c1c');
+      label(this, p.x, p.y - 44, club.name, 12).setOrigin(0.5).setBackgroundColor('#100c1c');
     }
     this.items = spawnItems(map, grid).map((item) => ({
       ...item,
@@ -58,7 +67,8 @@ export class MapScene extends Phaser.Scene {
     }));
     const gerd = sellerSpot();
     this.add.image(gerd.x - 14, gerd.y, itemTexture(this, 'pill')).setScale(2).setDepth(5);
-    label(this, gerd.x - 14, gerd.y + 18, 'Glitzer-Gerd', 8).setOrigin(0.5).setBackgroundColor('#100c1c').setDepth(5);
+    label(this, gerd.x - 14, gerd.y + 18, 'Glitzer-Gerd', 11).setOrigin(0.5).setBackgroundColor('#100c1c').setDepth(5);
+    this.line = this.add.graphics().setDepth(4);
     this.player = this.add.image(this.pos.x, this.pos.y, figureTexture(this, who)).setOrigin(0.5, 0.9).setDepth(10);
     this.cameras.main.setBounds(0, 0, map.width, map.height).setZoom(2).startFollow(this.player, true);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -91,8 +101,31 @@ export class MapScene extends Phaser.Scene {
     this.pickUp();
 
     const club = this.clubHere();
+    if (club && club.id === this.destination?.id) this.navigate(null);
+    this.trace();
     hud.show(this.run, club, nearbyStop(next), this.atSeller(), next);
     if (this.run.night.over) this.finish();
+  }
+
+  navigate(club: Place | null) {
+    this.destination = club;
+    this.field = club ? distanceField(grid, project(club.lat, club.lon)) : undefined;
+    this.routeFrom = '';
+    this.line.clear();
+    this.route = [];
+    this.trace();
+  }
+
+  /** Draws the way as dots from the player to the club. */
+  private trace() {
+    if (!this.field) return;
+    // Only work it out again after stepping onto another tile.
+    const tile = `${Math.floor(this.pos.x / TILE)},${Math.floor(this.pos.y / TILE)}`;
+    if (tile === this.routeFrom) return;
+    this.routeFrom = tile;
+    this.route = pathFrom(grid, this.field, this.pos);
+    this.line.clear().fillStyle(0xffd23f);
+    this.route.forEach((p, i) => i % 2 === 0 && this.line.fillCircle(p.x, p.y, 2));
   }
 
   private atSeller() {

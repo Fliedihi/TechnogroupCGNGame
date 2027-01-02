@@ -69,8 +69,8 @@ export class ClubScene extends Phaser.Scene {
   private person(who: Person, y: number) {
     const { width } = this.scale;
     this.add.image(width / 2, y, figureTexture(this, who.look)).setOrigin(0.5, 1).setScale(3);
-    label(this, width / 2, y + 6, who.name, 12, '#ffd23f').setOrigin(0.5, 0);
-    label(this, width / 2, y + 24, who.line, 11).setOrigin(0.5, 0).setWordWrapWidth(Math.min(width - 24, 340));
+    label(this, width / 2, y + 6, who.name, 17, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, y + 30, who.line, 15).setOrigin(0.5, 0).setWordWrapWidth(Math.min(width - 24, 340));
   }
 
   private draw() {
@@ -81,7 +81,7 @@ export class ClubScene extends Phaser.Scene {
     const short = height < 520;
 
     this.add.rectangle(0, 0, width, height, 0x1a1030).setOrigin(0);
-    label(this, width / 2, 8, this.club.name, 20, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, 8, this.club.name, 22, '#ffd23f').setOrigin(0.5, 0);
     label(this, width / 2, 34, `${clockText(run.night)}  ⚡${Math.round(run.night.energy)}  ${run.money} €`, 14)
       .setOrigin(0.5, 0);
 
@@ -117,9 +117,9 @@ export class ClubScene extends Phaser.Scene {
       );
     }
 
-    const row = Math.min(54, (height - (short ? 90 : height * 0.25 + 100)) / rows.length);
+    const row = Math.min(62, (height - (short ? 90 : height * 0.25 + 100)) / rows.length);
     const top = height - row * rows.length - 8;
-    label(this, width / 2, top - 6, this.message, 12, '#80ed99').setOrigin(0.5, 1).setWordWrapWidth(width - 20);
+    label(this, width / 2, top - 6, this.message, 17, '#80ed99').setOrigin(0.5, 1).setWordWrapWidth(width - 20);
     rows.forEach(([text, action, enabled, color], i) =>
       button(this, width / 2, top + row * (i + 0.5), wide, row - 6, text, action, color, enabled));
   }

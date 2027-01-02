@@ -42,7 +42,7 @@ test('you cannot dance a move you do not know', () => {
   expect(dance(g, 'robot', perfect)).toBe(g);
 });
 test('practice raises the level and adds 10 percent', () => {
-  const g = rich({ hits: 40 });
+  const g = rich({ hits: 80 });
   expect(skillLevel(g)).toBe(2);
   expect(dance(g, 'twostep', perfect).dancePoints).toBe(88);
   expect(skillLevel(rich({ hits: 9999 }))).toBe(5);

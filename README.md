@@ -11,7 +11,7 @@ Everything in the game is fiction. It is not connected to or endorsed by any clu
     npm test
     npm run build && npm run preview
     node scripts/smoke.cjs   # plays it on an emulated phone (needs Playwright)
-    node scripts/smoke-edges.cjs  # two-thumb and last-energy cases
+    node scripts/smoke-edges.cjs  # two-thumb and last-energy cases (preview running)
 
 Pushing to `main` publishes the game with GitHub Pages (Settings > Pages > Source: GitHub Actions).
 

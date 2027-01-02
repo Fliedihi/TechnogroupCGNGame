@@ -7,7 +7,7 @@ export function button(
   color = 0x453a6e, enabled = true,
 ): Phaser.GameObjects.Container {
   const box = scene.add.rectangle(0, 0, width, height, color);
-  const caption = label(scene, 0, 0, text, 13).setOrigin(0.5);
+  const caption = label(scene, 0, 0, text, text.includes('\n') ? 15 : 17).setOrigin(0.5);
   const group = scene.add.container(x, y, [box, caption]);
   if (enabled) onTap(box.setInteractive(), action);
   else group.setAlpha(0.4);

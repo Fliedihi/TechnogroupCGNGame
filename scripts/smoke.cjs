@@ -34,6 +34,19 @@ const fail = (text) => { throw new Error(text); };
   };
   const active = (scene) => page.evaluate((s) => window.__game.scene.isActive(s), scene);
 
+  // Rows of the full-screen lists live in one container on the HUD.
+  const row = (text) => page.evaluate((text) => {
+    for (const menu of window.__game.scene.getScene('Hud').children.list) {
+      const i = menu.list?.findIndex((c) => c.text?.startsWith(text)) ?? -1;
+      if (i > 0 && menu.list[i - 1].width > 200) return { x: menu.list[i].x, y: menu.list[i].y };
+    }
+    return null;
+  }, text);
+  const press2 = async (text) => {
+    const at = (await row(text)) ?? fail(`no row "${text}"`);
+    await tap(at.x, at.y);
+    await page.waitForTimeout(400);
+  };
   await page.goto(url);
   await page.waitForTimeout(1000);
   await shot(page, '1-picker');
@@ -69,7 +82,7 @@ const fail = (text) => { throw new Error(text); };
   await tap(width - 56, height - 60);
   await page.waitForTimeout(500);
   await shot(page, '4-tram');
-  await tap(width / 2, height / 2 - 24 * 5); // first destination
+  await press2('Maarweg');
   await page.waitForTimeout(800);
   const rode = await map('({ ...m.pos, minutes: m.run.night.minutes })');
   if (Math.hypot(rode.x - before.x, rode.y - before.y) < 50) fail('the tram did not move the player');
@@ -93,7 +106,7 @@ const fail = (text) => { throw new Error(text); };
   await page.waitForTimeout(400);
   const lifted = await map('({ ...m.pos })');
   if (lifted.x !== waiting.x || lifted.y !== waiting.y) fail('lifting the thumb took the tram');
-  await tap(width / 2, height / 2 + 24 * 7); // Back
+  await press2('Zurück');
   await page.waitForTimeout(300);
 
   await finger('touchStart', [endThumb]);
@@ -105,6 +118,16 @@ const fail = (text) => { throw new Error(text); };
   await press('End', 'Noch eine Nacht');
   await tap(width / 2, height * 0.62);
   await page.waitForTimeout(1200);
+
+  // The club list: pick one and get the way drawn; the minimap shows a part of the city.
+  const plus = await page.evaluate(() => window.__game.scene.getScene('Hud').layout.minimap);
+  await tap(plus.x + plus.width - 16, plus.y + 16);
+  await page.waitForTimeout(400);
+  await shot(page, 'clubs');
+  await press2('Bootshaus');
+  await page.waitForTimeout(500);
+  if ((await map('m.route.length')) < 50) fail('no way to Bootshaus');
+  await shot(page, 'route');
 
   // Into a club: meet someone, learn a move, dance it.
   const run = () => map('({ money: m.run.money, moves: m.run.moves, points: m.run.dancePoints, met: m.run.met, energy: m.run.night.energy })');
@@ -135,14 +158,14 @@ const fail = (text) => { throw new Error(text); };
   await press('Club', 'Tanzen');
   await shot(page, 'moves');
   await press('Dance', 'Shuffle');
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     // Tap each beat as it comes up.
     await page.waitForFunction((beat) => {
       const d = window.__game.scene.getScene('Dance').d;
-      return d.time >= (4 + beat) * (60 / 130) - 0.03;
+      return d.time >= (4 + beat) * (60 / 96) - 0.03;
     }, i, { polling: 'raf' });
     await tap(width / 2, height / 2);
-    if (i === 3) await shot(page, 'dancing');
+    if (i === 5) await shot(page, 'dancing');
   }
   await page.waitForTimeout(700);
   await shot(page, 'danced');

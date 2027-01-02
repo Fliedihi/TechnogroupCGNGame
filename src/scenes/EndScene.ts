@@ -17,7 +17,7 @@ export class EndScene extends Phaser.Scene {
     const { run, level, record } = result;
     const { width, height } = this.scale;
     const title = run.night.over === 'morning' ? 'Feierabend! 08:00' : 'Keine Energie mehr';
-    label(this, width / 2, 10, title, 20, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, 10, title, 22, '#ffd23f').setOrigin(0.5, 0);
     const best = loadRecords().map((r, i) => `${i + 1}. ${r.nickname}  ${r.score}`);
     const text = [
       `Score ${record.score}`,
@@ -31,7 +31,7 @@ export class EndScene extends Phaser.Scene {
       ...best,
     ].join('\n');
     // Shrink on short screens so the buttons stay free.
-    const body = label(this, width / 2, 40, text, 13).setOrigin(0.5, 0);
+    const body = label(this, width / 2, 44, text, 17).setOrigin(0.5, 0);
     body.setScale(Math.min(1, (height - 160) / body.height));
 
     button(this, width / 2, height - 90, 240, 42, `Name: ${record.nickname}`, () => {

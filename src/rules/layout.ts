@@ -23,7 +23,18 @@ export function hudLayout(w: number, h: number): Hud {
   };
 }
 
-export const minimapPoint = (pos: Point, box: Rect, city: { width: number; height: number }): Point => ({
-  x: box.x + (pos.x / city.width) * box.width,
-  y: box.y + (pos.y / city.height) * box.height,
+export const MINIMAP_ZOOM = 2.4;
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+/** The part of the city the minimap shows: around the player, stopping at the edges. */
+export function minimapView(pos: Point, city: { width: number; height: number }): Rect {
+  const width = city.width / MINIMAP_ZOOM;
+  const height = city.height / MINIMAP_ZOOM;
+  return { x: clamp(pos.x - width / 2, 0, city.width - width), y: clamp(pos.y - height / 2, 0, city.height - height), width, height };
+}
+
+/** Where a city point lands on the minimap. Points outside the view stick to the edge. */
+export const minimapPoint = (pos: Point, box: Rect, view: Rect): Point => ({
+  x: box.x + clamp((pos.x - view.x) / view.width, 0, 1) * box.width,
+  y: box.y + clamp((pos.y - view.y) / view.height, 0, 1) * box.height,
 });

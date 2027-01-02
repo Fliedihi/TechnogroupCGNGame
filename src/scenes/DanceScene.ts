@@ -8,7 +8,12 @@ import type { Facing, Frame } from '../rules/pose';
 import { button } from './button';
 import { figureTexture } from './figure';
 import type { MapScene } from './MapScene';
+import { clap, kick } from './sound';
 import { label } from './text';
+
+const RING = 34; // radius of the target ring
+const RINGS_AHEAD = 3; // how many coming beats are visible
+const COLOURS = { perfect: 0x80ed99, good: 0xffd23f, miss: 0xef233c };
 
 const TURN: Facing[] = ['down', 'left', 'up', 'right'];
 
@@ -26,7 +31,9 @@ export class DanceScene extends Phaser.Scene {
   private d: Dance = newDance();
   private gained: number | null = null;
   private figure?: Phaser.GameObjects.Image;
-  private ring?: Phaser.GameObjects.Arc;
+  private rings: Phaser.GameObjects.Arc[] = [];
+  private pad?: Phaser.GameObjects.Arc;
+  private heard = 0;
   private feedback?: Phaser.GameObjects.Text;
 
   constructor() {
@@ -61,46 +68,58 @@ export class DanceScene extends Phaser.Scene {
 
   private draw() {
     for (const old of [...this.children.list]) old.destroy(); // removing alone leaves buttons tappable
-    this.figure = this.ring = this.feedback = undefined;
+    this.figure = this.pad = this.feedback = undefined;
+    this.rings = [];
     const { width, height } = this.scale;
     const run = this.map.run;
     const wide = Math.min(width - 24, 340);
     this.add.rectangle(0, 0, width, height, 0x12071f).setOrigin(0);
 
     if (!this.move) {
-      label(this, width / 2, 16, 'Which move?', 18, '#ffd23f').setOrigin(0.5, 0);
+      label(this, width / 2, 16, 'Which move?', 24, '#ffd23f').setOrigin(0.5, 0);
       const owned = MOVES.filter((m) => run.moves.includes(m.id));
       const row = Math.min(60, (height - 70) / (owned.length + 1));
       owned.forEach((m, i) =>
         button(this, width / 2, 56 + row * (i + 0.5), wide, row - 6, `${m.name}\n⚡${m.energy}  ★${m.points} per beat`, () => {
           this.move = m;
           this.d = newDance();
+          this.heard = 0;
           this.draw();
         }, 0x9b5de5));
       button(this, width / 2, 56 + row * (owned.length + 0.5), wide, row - 6, 'Zurück / Back', () => this.close(), 0x2a2147);
       return;
     }
 
-    label(this, width / 2, 12, this.move.name, 18, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, 12, this.move.name, 24, '#ffd23f').setOrigin(0.5, 0);
     this.figure = this.add.image(width / 2, height * 0.5, figureTexture(this, this.who)).setOrigin(0.5, 1)
       .setScale(Math.max(3, Math.min(6, Math.floor(height / 110))));
 
     if (this.gained === null) {
-      const y = height * 0.72;
-      this.add.circle(width / 2, y, 30).setStrokeStyle(4, 0xffd23f);
-      this.ring = this.add.circle(width / 2, y, 30).setStrokeStyle(3, 0xf5f0ff);
-      this.feedback = label(this, width / 2, height * 0.58, '', 16).setOrigin(0.5);
-      label(this, width / 2, height - 14, 'Tap when the circles meet', 12).setOrigin(0.5, 1);
+      const y = height * 0.76;
+      this.pad = this.add.circle(width / 2, y, RING, 0xffd23f, 0.15).setStrokeStyle(5, 0xffd23f);
+      this.rings = Array.from({ length: RINGS_AHEAD }, () => this.add.circle(width / 2, y, RING).setVisible(false));
+      this.feedback = label(this, width / 2, height * 0.54, '', 22).setOrigin(0.5);
+      label(this, width / 2, height - 14, 'Tap when a ring hits the circle', 16).setOrigin(0.5, 1);
     } else {
       const count = (j: string) => this.d.judged.filter((x) => x === j).length;
       label(this, width / 2, height * 0.64,
-        `★ +${this.gained}\nperfect ${count('perfect')}  good ${count('good')}  miss ${count('miss')}`, 15).setOrigin(0.5);
+        `★ +${this.gained}\nperfect ${count('perfect')}\ngood ${count('good')}\nmiss ${count('miss')}`, 20).setOrigin(0.5);
       button(this, width / 2, height * 0.85, 200, 52, 'Weiter', () => this.close(), 0x9b5de5);
     }
   }
 
   private beat() {
-    if (this.dancing) this.d = hit(this.d);
+    if (!this.dancing) return;
+    const before = this.d.judged.length;
+    this.d = hit(this.d);
+    const judged = this.d.judged[before];
+    if (!judged) return;
+    // Something to feel: the target jumps and takes the colour of the hit.
+    this.pad?.setFillStyle(COLOURS[judged], 0.8).setScale(1.35);
+    if (judged !== 'miss') {
+      clap(this);
+      navigator.vibrate?.(25);
+    }
   }
 
   update(_time: number, deltaMs: number) {
@@ -111,13 +130,30 @@ export class DanceScene extends Phaser.Scene {
     this.figure?.setTexture(figureTexture(this, this.who, view, frame)).setFlipX(view === 'left')
       .setX(this.scale.width / 2 + dx * 2);
 
-    // The outer ring shrinks onto the inner one exactly on the beat.
-    const next = beatTime(this.d.judged.length);
-    const left = Math.max(0, next - this.d.time);
-    this.ring?.setScale(1 + Math.min(left / BEAT, LEAD_IN_BEATS) * 1.5).setVisible(!isDone(this.d));
+    // A kick drum on every beat, also through the count-in.
+    const beats = Math.floor(this.d.time / BEAT);
+    if (beats > this.heard) {
+      this.heard = beats;
+      kick(this);
+    }
+
+    // Each coming beat is a ring that closes in on the target.
+    const next = this.d.judged.length;
+    this.rings.forEach((ring, i) => {
+      const left = (beatTime(next + i) - this.d.time) / BEAT;
+      const show = next + i < BEATS_PER_DANCE && left <= RINGS_AHEAD;
+      ring.setVisible(show);
+      if (show) ring.setRadius(RING + Math.max(0, left) * 28).setStrokeStyle(i ? 3 : 5, 0xf5f0ff, i ? 0.45 : 1);
+    });
+    const pad = this.pad;
+    if (pad) {
+      pad.setScale(Math.max(1, pad.scale - deltaMs / 400));
+      if (pad.scale === 1) pad.setFillStyle(0xffd23f, 0.15);
+    }
+
     const last = this.d.judged.at(-1);
     const count = Math.ceil((beatTime(0) - this.d.time) / BEAT);
-    this.feedback?.setText(last ? `${last}  ${this.d.judged.length}/${BEATS_PER_DANCE}` : `${Math.max(1, count)}…`);
+    this.feedback?.setText(last ? `${last}!  ${this.d.judged.length}/${BEATS_PER_DANCE}` : `${Math.max(1, count)}…`);
 
     if (isDone(this.d)) {
       const before = this.map.run;

@@ -4,7 +4,7 @@ import cologne from '../src/data/cologne.json';
 import { buildGrid, isWalkable, project, reachable, type MapData, type Point } from '../src/rules/map';
 import { sellerSpot, spawnItems } from '../src/rules/items';
 import { addRecord, loadRecords, renameRecord } from '../src/rules/records';
-import { loadMoves, loadName, saveMoves, saveName } from '../src/rules/storage';
+import { loadMoves, loadName, loadSound, saveMoves, saveName, saveSound } from '../src/rules/storage';
 
 const map = cologne as unknown as MapData;
 const grid = buildGrid(map);
@@ -66,4 +66,11 @@ test('a new name is put on the record just made', () => {
   saveName('Mats', store);
   expect(loadName(store)).toBe('Mats');
   expect(loadName(blocked)).toBeNull();
+});
+test('sound is on until switched off', () => {
+  const store = memory();
+  expect(loadSound(store)).toBe(true);
+  saveSound(false, store);
+  expect(loadSound(store)).toBe(false);
+  expect(loadSound(blocked)).toBe(true);
 });

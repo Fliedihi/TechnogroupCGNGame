@@ -14,7 +14,7 @@ export class PickScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const last = loadLast();
     label(this, width / 2, height * 0.12, 'One Night\nin Cologne', 30, '#ffd23f').setOrigin(0.5);
-    label(this, width / 2, height * 0.28, 'Wer bist du heute?', 16).setOrigin(0.5);
+    label(this, width / 2, height * 0.28, 'Wer bist du heute?', 20).setOrigin(0.5);
 
     const column = Math.min(width / CHARACTERS.length, 160);
     const scale = Math.max(3, Math.min(5, Math.floor(column / 24)));
@@ -26,7 +26,7 @@ export class PickScene extends Phaser.Scene {
         .setStrokeStyle(3, who.id === last ? 0xffd23f : 0x453a6e)
         .setInteractive();
       this.add.image(x, feet, figureTexture(this, who)).setOrigin(0.5, 1).setScale(scale);
-      label(this, x, feet + 12, who.name, 14).setOrigin(0.5);
+      label(this, x, feet + 12, who.name, 18).setOrigin(0.5);
       onTap(card, () => {
         saveLast(who.id);
         this.scene.start('Map', { characterId: who.id });
