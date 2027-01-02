@@ -1,18 +1,39 @@
-const KEY = 'one-night-in-cologne.character';
+const CHARACTER = 'one-night-in-cologne.character';
+const MOVES = 'one-night-in-cologne.moves';
+const NAME = 'one-night-in-cologne.name';
+
+export type Reader = Pick<Storage, 'getItem'>;
+export type Writer = Pick<Storage, 'setItem'>;
 
 // `window.localStorage` itself can throw in private or in-app browsers, so read it inside the try.
-export function loadLast(store?: Pick<Storage, 'getItem'>): string | null {
+export function read(key: string, store?: Reader): string | null {
   try {
-    return (store ?? window.localStorage).getItem(KEY);
+    return (store ?? window.localStorage).getItem(key);
   } catch {
     return null;
   }
 }
 
-export function saveLast(id: string, store?: Pick<Storage, 'setItem'>): void {
+export function write(key: string, value: string, store?: Writer): void {
   try {
-    (store ?? window.localStorage).setItem(KEY, id);
+    (store ?? window.localStorage).setItem(key, value);
   } catch {
-    // Not remembering the pick is fine.
+    // Not remembering is fine.
   }
 }
+
+export function readList(key: string, store?: Reader): unknown[] {
+  try {
+    const list: unknown = JSON.parse(read(key, store) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export const loadLast = (store?: Reader) => read(CHARACTER, store);
+export const saveLast = (id: string, store?: Writer) => write(CHARACTER, id, store);
+export const loadName = (store?: Reader) => read(NAME, store);
+export const saveName = (name: string, store?: Writer) => write(NAME, name, store);
+export const loadMoves = (store?: Reader) => readList(MOVES, store).filter((m): m is string => typeof m === 'string');
+export const saveMoves = (moves: string[], store?: Writer) => write(MOVES, JSON.stringify(moves), store);

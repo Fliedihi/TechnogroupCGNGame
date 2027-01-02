@@ -66,7 +66,9 @@ Mats picked A.
 ## Dancing and music
 
 - Dancing is a short tap-to-the-beat game. Better timing gives more score.
-- Dancing raises dance skill, which unlocks new moves. Version 1 has four moves, including the starting one. **(my call)**
+- Every club has a dance move teacher who sells new moves for money. Each move has its own price. (Mats, 2027-01-02)
+- Harder moves cost more energy per dance and earn more score. (Mats, 2027-01-02)
+- Version 1 has four moves, including the free starting one. Dancing also raises dance skill, which adds a small score bonus. **(my call)**
 - Music is generated in the browser. Version 1 has three clearly different tracks shared between the eight clubs, one unlocked at the start and two earned. **(my call)**
 - Music starts after the first tap, as phones require, and can be muted. The game is playable without sound.
 - Unlocked moves and tracks stay on the player's phone for the next night.
