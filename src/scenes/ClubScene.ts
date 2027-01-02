@@ -97,7 +97,7 @@ export class ClubScene extends Phaser.Scene {
         [`Bar: drink ${DRINK.price} €`, () => this.act((g) => drink(g, this.club.id), `Prost! ${PEOPLE[this.club.id].name} says hi.`), run.money >= DRINK.price],
         ['Tanzlehrer / Teacher', () => this.go('teacher'), true],
         ['Jobs', () => this.go('jobs'), true],
-        ['Raus / Leave', () => this.leave(), true, 0x2a2147],
+        ['Ausgang / Exit', () => this.leave(), true, 0x2a2147],
       );
     } else if (this.room === 'teacher') {
       if (!short) this.person(TEACHER, height * 0.22);

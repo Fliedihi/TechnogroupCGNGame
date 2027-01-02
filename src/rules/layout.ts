@@ -23,7 +23,7 @@ export function hudLayout(w: number, h: number, side: Side = 'left'): Hud {
     banner: { x: w / 2, y: minimap.y + minimap.height + 10 },
     stickZone: { x: side === 'left' ? 0 : w - stickWidth, y: top, width: stickWidth, height: h - top - 24 },
     tramButton: { x: buttonX, y: h - TRAM_BUTTON.height / 2 - 32 },
-    action: { x: buttonX, y: h - TRAM_BUTTON.height * 1.5 - 42 }, // Rein / buy
+    action: { x: buttonX, y: h - TRAM_BUTTON.height * 1.5 - 42 }, // Enter / Gerd
     credit: { x: w - 6, y: h - 4 },
   };
 }

@@ -31,7 +31,7 @@ const fail = (text) => { throw new Error(text); };
       m.run = { ...m.run, delivery: run.delivery ?? null, night: { ...m.run.night, energy: run.energy } };
     }, run);
     await page.waitForTimeout(500);
-    const door = (await where('Hud', 'Rein')) ?? fail('no Rein button');
+    const door = (await where('Hud', 'Enter')) ?? fail('no Enter button');
     await page.touchscreen.tap(door.x, door.y);
     await page.waitForTimeout(600);
   };
@@ -46,12 +46,12 @@ const fail = (text) => { throw new Error(text); };
   const problems = [];
 
   await inClub({ energy: 4 });
-  await together('Bar', 'Leave');
+  await together('Bar', 'Ausgang');
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('one-night-in-cologne.records') ?? '[]').length);
   if (records !== 1) problems.push(`the night was recorded ${records} times`);
 
   await inClub({ energy: 80 });
-  await together('Leave', 'Tanzen');
+  await together('Ausgang', 'Tanzen');
   if ((await active('Dance')) && (await active('Map'))) problems.push('a dance runs on top of the street');
 
   await inClub({ energy: 3, delivery: 'ehrenfeld' });

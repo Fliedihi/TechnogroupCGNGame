@@ -149,7 +149,7 @@ export class HudScene extends Phaser.Scene {
     const view = minimapView(pos, map);
     this.wallet.setText(`${run.money} €  ★${score(run)}`);
     this.action.setVisible(club !== null || selling);
-    this.actionText.setText(club ? 'Rein' : 'Gerd');
+    this.actionText.setText(club ? 'Enter' : 'Gerd');
     const goal = CLUBS.find((c) => c.id === run.delivery);
     this.target.setVisible(goal !== undefined);
     if (goal) {
