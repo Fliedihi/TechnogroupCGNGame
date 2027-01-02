@@ -62,6 +62,8 @@ const fail = (text) => { throw new Error(text); };
   await page.fill('#name', '');
   await page.type('#name', 'Wasd Ric');
   if ((await page.inputValue('#name')) !== 'Wasd Ric') fail('could not type the name');
+  await page.press('#name', 'Enter');
+  if (!(await page.isVisible('#creator'))) fail('the keyboard Go key skipped the creator');
   for (let i = 0; i < 5; i++) await page.tap('[data-hair="1"]'); // dreads -> mohawk
   await page.tap('[data-part=shirt][data-color="15672124"]'); // 0xef233c
   await page.evaluate(() => document.querySelector('#creator').scrollTo(0, 0));

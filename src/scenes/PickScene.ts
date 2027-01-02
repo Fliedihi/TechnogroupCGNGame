@@ -27,7 +27,7 @@ export class PickScene extends Phaser.Scene {
       <canvas width="60" height="32" aria-label="Your character"></canvas>
       <div class="row presets">${CHARACTERS.map((c) => `<button type="button" data-preset="${c.id}">${c.name}</button>`).join('')}</div>
       <label for="name">Name</label>
-      <input id="name" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nickname, not your full name" />
+      <input id="name" maxlength="16" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nickname, not your full name" />
       <p class="error" role="alert"></p>
       <div class="row hairstyle">
         <button type="button" data-hair="-1" aria-label="Previous hairstyle">◀</button>
@@ -90,8 +90,15 @@ export class PickScene extends Phaser.Scene {
       show();
     });
     name.addEventListener('input', () => (error.textContent = ''));
-    // Typing must not steer the game.
-    name.addEventListener('keydown', (e) => e.stopPropagation());
+    // Typing must not steer the game, and the keyboard's Go key only closes the keyboard: there is more to pick.
+    name.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      name.blur();
+    });
+    // iOS can leave the page shifted after the keyboard closes, which would put taps off target.
+    name.addEventListener('blur', () => window.scrollTo(0, 0));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const problem = checkName(name.value);

@@ -48,3 +48,10 @@ test('bad or tampered saves fall back, and a rude name is dropped', () => {
   const odd = loadLook(memory(JSON.stringify({ name: 'fuck', hairStyle: 'snakes', shirt: 123, skin: PALETTES.skin[2] })));
   expect(odd).toEqual({ ...defaultLook(), skin: PALETTES.skin[2] });
 });
+test('a character picked before the creator existed is carried over', () => {
+  const old = (values: Record<string, string>) => ({ getItem: (key: string) => values[key] ?? null });
+  const ric = loadLook(old({ 'one-night-in-cologne.character': 'ric', 'one-night-in-cologne.name': 'Bob' }));
+  expect(ric).toEqual({ ...CHARACTERS[2], id: 'custom', name: 'Bob' });
+  expect(loadLook(old({ 'one-night-in-cologne.character': 'nathalie' })).name).toBe('Nathalie');
+  expect(loadLook(old({ 'one-night-in-cologne.name': 'fuck' })).name).toBe('');
+});

@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { SCORE_PER_CLUB, SCORE_PER_PERSON } from '../config';
 import type { Game } from '../rules/game';
+import { checkName } from '../rules/names';
 import { loadRecords, type ScoreRecord } from '../rules/records';
 import { button } from './button';
 import { label } from './text';
@@ -17,7 +18,7 @@ export class EndScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const title = run.night.over === 'morning' ? 'Feierabend! 08:00' : 'Keine Energie mehr';
     label(this, width / 2, 10, title, 22, '#ffd23f').setOrigin(0.5, 0);
-    const best = loadRecords().map((r, i) => `${i + 1}. ${r.nickname}  ${r.score}`);
+    const best = loadRecords().map((r, i) => `${i + 1}. ${checkName(r.nickname) ? '???' : r.nickname}  ${r.score}`);
     const text = [
       `Score ${record.score}`,
       '',
