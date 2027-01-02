@@ -93,3 +93,10 @@ test('score adds dancing, clubs, people and money', () => {
   const g = enter(enter(enter(rich(), 'fi'), 'fi'), 'odonien');
   expect(score({ ...g, dancePoints: 80, met: ['fi'] })).toBe(80 + 200 + 50 + 200);
 });
+test('Gerd does not sell a pill that would mostly be wasted', () => {
+  for (const energy of [99.5, 94, 71]) {
+    const g = tired(energy);
+    expect(buyPill(g)).toBe(g);
+  }
+  expect(buyPill(tired(70)).night.energy).toBe(100);
+});

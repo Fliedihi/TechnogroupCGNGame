@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, SOLD_PILL, GAME_VERSION } from '../config';
+import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, GAME_VERSION } from '../config';
 import { CHARACTERS, type Character } from '../data/characters';
 import { CLUBS, type Place } from '../data/clubs';
 import cologne from '../data/cologne.json';
@@ -30,6 +30,7 @@ export class MapScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private walked = 0;
+  private ended = false;
   private view: Facing = 'down';
 
   constructor() {
@@ -42,6 +43,7 @@ export class MapScene extends Phaser.Scene {
     this.who = who;
     this.view = 'down';
     this.walked = 0;
+    this.ended = false;
     this.run = newGame(loadMoves());
     this.pos = project(start.lat, start.lon);
 
@@ -108,7 +110,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   buyFromGerd() {
-    if (this.atSeller() && this.run.money >= SOLD_PILL.price) this.run = buyPill(this.run);
+    if (this.atSeller()) this.run = buyPill(this.run);
   }
 
   enterClub(club: Place) {
@@ -157,6 +159,9 @@ export class MapScene extends Phaser.Scene {
   }
 
   private finish() {
+    // Scene changes land a frame later, so a second thumb can still get here.
+    if (this.ended) return;
+    this.ended = true;
     this.scene.stop('Hud');
     const record: ScoreRecord = {
       nickname: loadName() ?? this.who.name,

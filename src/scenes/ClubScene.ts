@@ -18,6 +18,8 @@ export class ClubScene extends Phaser.Scene {
   private room: Room = 'floor';
   private message = '';
   private target!: Place;
+  /** Set once a tap has asked for another screen; later taps in the same frame are ignored. */
+  private leaving = false;
 
   constructor() {
     super('Club');
@@ -26,6 +28,7 @@ export class ClubScene extends Phaser.Scene {
   create({ club }: { club: Place }) {
     this.club = club;
     this.room = 'floor';
+    this.leaving = false;
     const others = CLUBS.filter((c) => c.id !== club.id);
     this.target = Phaser.Utils.Array.GetRandom(others);
 
@@ -34,13 +37,19 @@ export class ClubScene extends Phaser.Scene {
     this.message = this.map.run === before ? '' : `Record case delivered: +${DELIVERY.pay} €`;
 
     const redraw = () => this.draw();
+    const back = () => {
+      this.leaving = false;
+      this.draw();
+    };
     this.scale.on('resize', redraw);
-    this.events.on('wake', redraw);
+    this.events.on('wake', back);
     this.events.once('shutdown', () => {
       this.scale.off('resize', redraw);
-      this.events.off('wake', redraw);
+      this.events.off('wake', back);
     });
     this.draw();
+    // Handing over the record case can take the last energy.
+    if (this.map.run.night.over) this.leave();
   }
 
   private get map() {
@@ -49,10 +58,11 @@ export class ClubScene extends Phaser.Scene {
 
   /** Runs a rule, then shows what happened. A night that just ended leaves the club. */
   private act(rule: (g: Game) => Game, done: string) {
+    if (this.leaving) return;
     const before = this.map.run;
     this.map.run = rule(before);
     if (this.map.run !== before) this.message = done;
-    if (this.map.run.night.over) return this.map.leaveClub();
+    if (this.map.run.night.over) return this.leave();
     this.draw();
   }
 
@@ -79,11 +89,11 @@ export class ClubScene extends Phaser.Scene {
     if (this.room === 'floor') {
       if (!short) this.person(run.met.includes(this.club.id) ? PEOPLE[this.club.id] : { ...PEOPLE[this.club.id], name: '???', line: 'Buy a drink to say hello.' }, height * 0.25);
       rows.push(
-        ['Tanzen / Dance', () => this.map.openDance(), true, 0x9b5de5],
+        ['Tanzen / Dance', () => this.dance(), true, 0x9b5de5],
         [`Bar: drink ${DRINK.price} €`, () => this.act((g) => drink(g, this.club.id), `Prost! ${PEOPLE[this.club.id].name} says hi.`), run.money >= DRINK.price],
         ['Tanzlehrer / Teacher', () => this.go('teacher'), true],
         ['Jobs', () => this.go('jobs'), true],
-        ['Raus / Leave', () => this.map.leaveClub(), true, 0x2a2147],
+        ['Raus / Leave', () => this.leave(), true, 0x2a2147],
       );
     } else if (this.room === 'teacher') {
       if (!short) this.person(TEACHER, height * 0.22);
@@ -112,6 +122,18 @@ export class ClubScene extends Phaser.Scene {
     label(this, width / 2, top - 6, this.message, 12, '#80ed99').setOrigin(0.5, 1).setWordWrapWidth(width - 20);
     rows.forEach(([text, action, enabled, color], i) =>
       button(this, width / 2, top + row * (i + 0.5), wide, row - 6, text, action, color, enabled));
+  }
+
+  private leave() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.map.leaveClub();
+  }
+
+  private dance() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.map.openDance();
   }
 
   private learn(id: string, name: string) {

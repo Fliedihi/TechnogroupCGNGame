@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { MAX_ENERGY, SOLD_PILL, STICK_RADIUS } from '../config';
 import { CLUBS } from '../data/clubs';
-import { score, type Game } from '../rules/game';
+import { buyPill, score, type Game } from '../rules/game';
 import { project } from '../rules/map';
 import type { Place } from '../data/clubs';
 import { STOPS } from '../data/stops';
@@ -133,7 +133,9 @@ export class HudScene extends Phaser.Scene {
     this.selling = selling;
     this.wallet.setText(`${run.money} €  ★${score(run)}`);
     this.action.setVisible(club !== null || selling);
-    this.actionText.setText(club ? 'Rein' : `Pille\n${SOLD_PILL.price} €`);
+    this.actionText.setText(club ? 'Rein' : `Pille +${SOLD_PILL.energy}⚡\n${SOLD_PILL.price} €`);
+    // Dimmed when Gerd would not sell: too poor, or not tired enough.
+    this.action.setAlpha(!club && buyPill(run) === run ? 0.4 : 1);
     const goal = CLUBS.find((c) => c.id === run.delivery);
     this.target.setVisible(goal !== undefined);
     if (goal) {

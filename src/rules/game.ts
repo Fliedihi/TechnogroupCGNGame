@@ -87,6 +87,6 @@ export const collectPill = (g: Game): Game =>
   g.night.over ? g : { ...g, night: spend(g.night, 0, -STREET_PILL.energy) };
 
 export function buyPill(g: Game): Game {
-  if (g.night.over || g.money < SOLD_PILL.price || g.night.energy >= MAX_ENERGY) return g;
+  if (g.night.over || g.money < SOLD_PILL.price || g.night.energy > MAX_ENERGY - SOLD_PILL.energy) return g;
   return { ...g, money: g.money - SOLD_PILL.price, night: spend(g.night, 0, -SOLD_PILL.energy) };
 }
