@@ -18,4 +18,6 @@ function blip(scene: Phaser.Scene, from: number, to: number, seconds: number, vo
 }
 
 export const kick = (scene: Phaser.Scene) => blip(scene, 160, 45, 0.18, 0.9);
+export const bass = (scene: Phaser.Scene, hz: number) => blip(scene, hz * 2, hz, 0.22, 0.5);
+export const hat = (scene: Phaser.Scene) => blip(scene, 7000, 5000, 0.04, 0.08);
 export const clap = (scene: Phaser.Scene) => blip(scene, 1200, 600, 0.07, 0.25);

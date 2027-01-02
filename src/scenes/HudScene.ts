@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { MAX_ENERGY, SOLD_PILL, STICK_RADIUS, WALK_SPEED } from '../config';
+import { GERD } from '../data/people';
 import { CLUBS } from '../data/clubs';
 import { buyPill, score, type Game } from '../rules/game';
 import { buildGrid, project } from '../rules/map';
@@ -8,7 +9,7 @@ import type { Place } from '../data/clubs';
 import { STOPS } from '../data/stops';
 import { drag, idleStick, press, release, type Stick } from '../rules/joystick';
 import { ENERGY_BAR_WIDTH, hudLayout, minimapPoint, minimapView, TRAM_BUTTON, type Hud } from '../rules/layout';
-import { loadSound, saveSound } from '../rules/storage';
+import { loadSide, loadSound, saveSound } from '../rules/storage';
 import cologne from '../data/cologne.json';
 import type { MapData, Point } from '../rules/map';
 import { minimapTexture } from './mapTexture';
@@ -51,7 +52,7 @@ export class HudScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    const l = (this.layout = hudLayout(width, height));
+    const l = (this.layout = hudLayout(width, height, loadSide()));
     this.stick = idleStick;
     this.menuOpen = false;
     this.stop = null;
@@ -80,7 +81,7 @@ export class HudScene extends Phaser.Scene {
     onTap(act, () => {
       const mapScene = this.scene.get('Map') as MapScene;
       if (this.club) mapScene.enterClub(this.club);
-      else if (this.selling) mapScene.buyFromGerd();
+      else if (this.selling) this.openGerd();
     });
     this.here = this.add.circle(m.x, m.y, 4, 0xffffff).setStrokeStyle(2, 0xd90429).setVisible(false);
     this.banner = label(this, l.banner.x, l.banner.y, '', 18, '#ffd23f').setOrigin(0.5, 0).setBackgroundColor('#100c1c');
@@ -148,9 +149,7 @@ export class HudScene extends Phaser.Scene {
     const view = minimapView(pos, map);
     this.wallet.setText(`${run.money} €  ★${score(run)}`);
     this.action.setVisible(club !== null || selling);
-    this.actionText.setText(club ? 'Rein' : `+${SOLD_PILL.energy}⚡ Pille\n${SOLD_PILL.price} €`);
-    // Dimmed when Gerd would not sell: too poor, or not tired enough.
-    this.action.setAlpha(!club && buyPill(run) === run ? 0.4 : 1);
+    this.actionText.setText(club ? 'Rein' : 'Gerd');
     const goal = CLUBS.find((c) => c.id === run.delivery);
     this.target.setVisible(goal !== undefined);
     if (goal) {
@@ -163,7 +162,7 @@ export class HudScene extends Phaser.Scene {
     this.clock.setText(clockText(night));
     const part = night.energy / MAX_ENERGY;
     this.energy.setDisplaySize(ENERGY_BAR_WIDTH * part, 10).setFillStyle(part > 0.25 ? 0x80ed99 : 0xef233c);
-    const text = club ? `Du bist bei ${club.name}` : '';
+    const text = club ? `Du bist bei ${club.name}` : selling ? `Du bist bei ${GERD.name}` : '';
     if (this.banner.text !== text) this.banner.setText(text).setPadding(text ? 6 : 0);
     this.tramButton.setVisible(stop !== null);
   }
@@ -203,12 +202,12 @@ export class HudScene extends Phaser.Scene {
     this.menuOpen = true;
     this.setStick(release(this.stick));
     const { width, height } = this.scale;
-    const row = Math.min(52, (height - 16) / (rows.length + 2));
+    const row = Math.min(52, (height - 40) / (rows.length + 2));
     const wide = Math.min(width - 24, 360);
-    const top = (height - row * (rows.length + 2)) / 2;
+    const top = (height - row * (rows.length + 2)) / 2 + 12; // room for a two or three line title
     const menu = this.add.container(0, 0);
     menu.add(this.add.rectangle(0, 0, width, height, 0x100c1c, 0.94).setOrigin(0).setInteractive());
-    menu.add(label(this, width / 2, top + row / 2, title, 18, '#ffd23f').setOrigin(0.5));
+    menu.add(label(this, width / 2, top + row - 6, title, 17, '#ffd23f').setOrigin(0.5, 1).setWordWrapWidth(width - 24));
     const close = () => {
       menu.destroy();
       this.menuOpen = false;
@@ -222,6 +221,23 @@ export class HudScene extends Phaser.Scene {
       });
       menu.add([box, label(this, width / 2, y, text, row < 40 ? 14 : 16).setOrigin(0.5)]);
     });
+  }
+
+  /** Gerd always answers, and says why when he will not sell. */
+  openGerd() {
+    if (this.menuOpen) return;
+    const mapScene = this.scene.get('Map') as MapScene;
+    const { money, night } = mapScene.run;
+    const canBuy = buyPill(mapScene.run) !== mapScene.run;
+    const answer = canBuy
+      ? GERD.line
+      : money < SOLD_PILL.price
+        ? `No cash, no stardust:\nyou have ${money} of ${SOLD_PILL.price} €`
+        : `You look fresh (⚡${Math.round(night.energy)}).\nCome back at ⚡${MAX_ENERGY - SOLD_PILL.energy} or less.`;
+    this.list(
+      `${GERD.name}\n${answer}`,
+      canBuy ? [[`Funkelpille +${SOLD_PILL.energy}⚡  ${SOLD_PILL.price} €`, () => mapScene.buyFromGerd(), 0x9b5de5]] : [],
+    );
   }
 
   private openClubs() {

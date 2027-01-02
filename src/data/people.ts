@@ -25,6 +25,12 @@ export const PEOPLE: Record<string, Person> = {
     line: 'I parked here in 1999. I stayed for the music.' },
 };
 
+export const GERD: Person = {
+  name: 'Glitzer-Gerd',
+  look: look('gerd', 0x9b5de5, 0xffd23f, 'long'),
+  line: 'Fresh stardust, totally made up.',
+};
+
 export const TEACHER: Person = {
   name: 'Tanzlehrer Wirbel-Willi',
   look: look('willi', 0xffffff, 0xff5d8f, 'dreads'),

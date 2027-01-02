@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { CLUB_RANGE, PICKUP_RANGE, SELLER_RANGE, GAME_VERSION, TILE } from '../config';
 import { CHARACTERS, type Character } from '../data/characters';
+import { GERD } from '../data/people';
+import { onTap } from '../rules/tap';
 import { CLUBS, type Place } from '../data/clubs';
 import cologne from '../data/cologne.json';
 import { STOPS } from '../data/stops';
@@ -37,6 +39,9 @@ export class MapScene extends Phaser.Scene {
   route: Point[] = [];
   private field?: Float64Array;
   private routeFrom = '';
+  private pin!: Phaser.GameObjects.Triangle;
+  /** The club the player is in, if any. */
+  inside = '';
   private line!: Phaser.GameObjects.Graphics;
   private view: Facing = 'down';
 
@@ -53,6 +58,8 @@ export class MapScene extends Phaser.Scene {
     this.ended = false;
     this.destination = null;
     this.route = [];
+    this.field = undefined; // or last night's way is drawn again
+    this.routeFrom = '';
     this.run = newGame(loadMoves());
     this.pos = project(start.lat, start.lon);
 
@@ -66,9 +73,14 @@ export class MapScene extends Phaser.Scene {
       image: this.add.image(item.x, item.y, itemTexture(this, item.kind)).setDepth(5),
     }));
     const gerd = sellerSpot();
-    this.add.image(gerd.x - 14, gerd.y, itemTexture(this, 'pill')).setScale(2).setDepth(5);
+    const seller = this.add.image(gerd.x - 14, gerd.y, figureTexture(this, GERD.look)).setOrigin(0.5, 0.9).setDepth(5);
+    this.add.image(gerd.x - 14, gerd.y - 30, itemTexture(this, 'pill')).setDepth(5);
+    onTap(seller.setInteractive(), () => {
+      if (this.atSeller()) this.hud.openGerd();
+    });
     label(this, gerd.x - 14, gerd.y + 18, 'Glitzer-Gerd', 11).setOrigin(0.5).setBackgroundColor('#100c1c').setDepth(5);
     this.line = this.add.graphics().setDepth(4);
+    this.pin = this.add.triangle(0, 0, 0, 0, 20, 0, 10, 16, 0xffd23f).setStrokeStyle(2, 0x100c1c).setDepth(11).setVisible(false);
     this.player = this.add.image(this.pos.x, this.pos.y, figureTexture(this, who)).setOrigin(0.5, 0.9).setDepth(10);
     this.cameras.main.setBounds(0, 0, map.width, map.height).setZoom(2).startFollow(this.player, true);
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
@@ -113,6 +125,13 @@ export class MapScene extends Phaser.Scene {
     this.routeFrom = '';
     this.line.clear();
     this.route = [];
+    this.tweens.killTweensOf(this.pin);
+    this.pin.setVisible(club !== null);
+    if (club) {
+      const p = project(club.lat, club.lon);
+      this.pin.setPosition(p.x, p.y - 64);
+      this.tweens.add({ targets: this.pin, y: p.y - 56, duration: 450, yoyo: true, repeat: -1 });
+    }
     this.trace();
   }
 
@@ -149,6 +168,7 @@ export class MapScene extends Phaser.Scene {
   enterClub(club: Place) {
     if (this.run.night.over) return;
     this.run = enter(this.run, club.id);
+    this.inside = club.id;
     this.scene.stop('Hud');
     this.scene.pause();
     this.scene.launch('Club', { club });

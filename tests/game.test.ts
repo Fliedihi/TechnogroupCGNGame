@@ -62,11 +62,13 @@ test('a drink costs, and the first one in a club meets someone', () => {
   const broke = rich({ money: 3 });
   expect(drink(broke, 'fi')).toBe(broke);
 });
-test('one cloakroom shift per club', () => {
-  const g = shift(newGame(), 'fi');
-  expect(g.money).toBe(22);
+test('a cloakroom shift pays per right coat, once per club', () => {
+  const g = shift(newGame(), 'fi', 3);
+  expect(g.money).toBe(19);
   expect(g.night).toMatchObject({ energy: 94, minutes: 45 });
-  expect(shift(g, 'fi')).toBe(g);
+  expect(shift(g, 'fi', 4)).toBe(g);
+  expect(shift(newGame(), 'fi', 0)).toMatchObject({ money: 10, shifts: ['fi'] });
+  expect(shift(newGame(), 'fi', 99).money).toBe(22);
 });
 test('records: one case at a time, paid at the right club', () => {
   const g = takeRecords(newGame(), 'fi', 'odonien');

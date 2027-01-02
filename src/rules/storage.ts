@@ -2,6 +2,7 @@ const CHARACTER = 'one-night-in-cologne.character';
 const MOVES = 'one-night-in-cologne.moves';
 const NAME = 'one-night-in-cologne.name';
 const SOUND = 'one-night-in-cologne.sound';
+const SIDE = 'one-night-in-cologne.joystick';
 
 export type Reader = Pick<Storage, 'getItem'>;
 export type Writer = Pick<Storage, 'setItem'>;
@@ -39,4 +40,6 @@ export const saveName = (name: string, store?: Writer) => write(NAME, name, stor
 export const loadMoves = (store?: Reader) => readList(MOVES, store).filter((m): m is string => typeof m === 'string');
 export const loadSound = (store?: Reader) => read(SOUND, store) !== 'off';
 export const saveSound = (on: boolean, store?: Writer) => write(SOUND, on ? 'on' : 'off', store);
+export const loadSide = (store?: Reader) => (read(SIDE, store) === 'right' ? 'right' : 'left');
+export const saveSide = (side: 'left' | 'right', store?: Writer) => write(SIDE, side, store);
 export const saveMoves = (moves: string[], store?: Writer) => write(MOVES, JSON.stringify(moves), store);

@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 import { hudLayout } from '../src/rules/layout';
 
+test.each([[320, 568], [390, 844], [844, 390]])('a right-hand joystick mirrors the controls on %i x %i', (w, h) => {
+  const l = hudLayout(w, h, 'right');
+  const z = l.stickZone;
+  expect(z.x + z.width).toBe(w);
+  for (const t of [l.tramButton, l.action]) {
+    expect(t.x).toBeGreaterThan(0);
+    expect(t.x).toBeLessThan(z.x);
+  }
+});
+
 test.each([[320, 568], [390, 844], [844, 390]])('controls stay on a %i x %i screen', (w, h) => {
   const l = hudLayout(w, h);
   const z = l.stickZone;

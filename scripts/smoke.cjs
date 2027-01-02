@@ -152,8 +152,24 @@ const fail = (text) => { throw new Error(text); };
   await press('Club', 'Back');
   await press('Club', 'Jobs');
   await shot(page, 'jobs');
+  // Cloakroom game: remember the tickets, then hand back all four coats.
   await press('Club', 'Cloakroom');
+  await shot(page, 'coats-look');
+  await page.waitForFunction(() => window.__game.scene.getScene('Club').coats.shown >= 4, null, { timeout: 8000 });
+  await shot(page, 'coats-ask');
+  const size = Math.min((width - 40) / 3, (height - 140) / 2, 120);
+  const cash = (await run()).money;
+  for (let i = 0; i < 4; i++) {
+    const hanger = await page.evaluate(() => {
+      const c = window.__game.scene.getScene('Club').coats;
+      return c.tickets.indexOf(c.asks[c.answers.length]);
+    });
+    await tap(width / 2 + ((hanger % 3) - 1) * (size + 6), 120 + size / 2 + Math.floor(hanger / 3) * (size + 6));
+    await page.waitForTimeout(350);
+  }
+  if ((await run()).money !== cash + 12) fail('four right coats did not pay 12');
   await press('Club', 'Records to');
+  if (!(await map('m.destination && m.destination.id === m.run.delivery'))) fail('the record delivery got no route');
   await press('Club', 'Back');
   await press('Club', 'Tanzen');
   await shot(page, 'moves');
@@ -162,7 +178,7 @@ const fail = (text) => { throw new Error(text); };
     // Tap each beat as it comes up.
     await page.waitForFunction((beat) => {
       const d = window.__game.scene.getScene('Dance').d;
-      return d.time >= (4 + beat) * (60 / 96) - 0.03;
+      return d.time >= (4 + d.rhythm.notes[beat]) * (60 / d.rhythm.bpm) - 0.02;
     }, i, { polling: 'raf' });
     await tap(width / 2, height / 2);
     if (i === 5) await shot(page, 'dancing');
@@ -175,6 +191,8 @@ const fail = (text) => { throw new Error(text); };
   if (!(now.energy < energy)) fail('dancing cost no energy');
   await press('Dance', 'Weiter');
   await press('Club', 'Leave');
+  await page.waitForTimeout(500);
+  if (!(await map('m.route.length > 0 && m.pin.visible'))) fail('no way or marker to the delivery club');
   if (!(await active('Map')) || !(await active('Hud'))) fail('did not get back to the street');
   await shot(page, 'street');
   await page.evaluate(() => { window.__game.scene.getScene('Map').run.night.minutes = 599.9; });
@@ -185,6 +203,44 @@ const fail = (text) => { throw new Error(text); };
   await tap(width / 2, height * 0.62);
   await page.waitForTimeout(1200);
   if (!(await map('m.run.moves.includes("shuffle")'))) fail('the learned move was forgotten');
+
+  if (await map('m.route.length')) fail('last night\'s route is still there');
+
+  // Glitzer-Gerd answers even when he will not sell, and sells when you are tired.
+  const atGerd = () => page.evaluate(() => {
+    const m = window.__game.scene.getScene('Map');
+    m.pos = { x: (6.9400 - 6.88) * 111320 * Math.cos((50.94 * Math.PI) / 180) / 2.5, y: (50.962 - 50.94052) * 111320 / 2.5 };
+  });
+  await atGerd();
+  await page.waitForTimeout(600);
+  await shot(page, 'gerd-street');
+  await press('Hud', 'Gerd');
+  await shot(page, 'gerd-no');
+  if (!(await row('Zurück'))) fail('Gerd did not answer');
+  await press2('Zurück');
+  await page.evaluate(() => {
+    const m = window.__game.scene.getScene('Map');
+    m.run = { ...m.run, money: 20, night: { ...m.run.night, energy: 40 } };
+  });
+  await press('Hud', 'Gerd');
+  await press2('Funkelpille');
+  if (!(await map('m.run.money === 5 && m.run.night.energy > 65'))) fail('Gerd did not sell');
+
+  // Joystick on the right, chosen at the character picker.
+  await page.goto(url);
+  await page.waitForTimeout(900);
+  await tap(width / 2, height * 0.86);
+  await page.waitForTimeout(400);
+  await shot(page, 'picker-right');
+  await tap(width / 2, height * 0.62);
+  await page.waitForTimeout(1200);
+  const from = await map('({ ...m.pos })');
+  await touch('touchStart', width - 100, height * 0.7);
+  await touch('touchMove', width - 150, height * 0.7);
+  await page.waitForTimeout(900);
+  await shot(page, 'stick-right');
+  await touch('touchEnd');
+  if ((await map('m.pos.x')) >= from.x) fail('the right-hand joystick did not walk left');
 
   await page.setViewportSize({ width: height, height: width });
   await page.waitForTimeout(800);

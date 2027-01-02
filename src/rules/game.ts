@@ -1,5 +1,5 @@
 import {
-  BOTTLE_PAY, DANCE_MINUTES, DELIVERY, DRINK, HITS_PER_LEVEL, LEVEL_BONUS, MAX_ENERGY, MAX_LEVEL,
+  BOTTLE_PAY, CLOAKROOM, DANCE_MINUTES, DELIVERY, DRINK, HITS_PER_LEVEL, LEVEL_BONUS, MAX_ENERGY, MAX_LEVEL,
   SCORE_PER_CLUB, SCORE_PER_PERSON, SHIFT, SOLD_PILL, START_MONEY, STREET_PILL,
 } from '../config';
 import { MOVES } from '../data/moves';
@@ -67,9 +67,10 @@ export function drink(g: Game, club: string): Game {
   };
 }
 
-export function shift(g: Game, club: string): Game {
+export function shift(g: Game, club: string, coats: number): Game {
   if (g.night.over || g.shifts.includes(club)) return g;
-  return { ...g, money: g.money + SHIFT.pay, night: spend(g.night, SHIFT.minutes, SHIFT.energy), shifts: [...g.shifts, club] };
+  const pay = Math.min(coats, CLOAKROOM.guests) * SHIFT.payPerCoat;
+  return { ...g, money: g.money + pay, night: spend(g.night, SHIFT.minutes, SHIFT.energy), shifts: [...g.shifts, club] };
 }
 
 export function takeRecords(g: Game, from: string, to: string): Game {

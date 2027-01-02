@@ -1,14 +1,14 @@
 import * as Phaser from 'phaser';
-import { BEATS_PER_DANCE, LEAD_IN_BEATS } from '../config';
+import { GROOVES, type Groove } from '../data/grooves';
 import type { Character } from '../data/characters';
 import { MOVES, type Move } from '../data/moves';
-import { advance, BEAT, beatTime, hit, isDone, newDance, type Dance } from '../rules/dance';
+import { advance, beatLength, hit, isDone, newDance, noteTime, type Dance } from '../rules/dance';
 import { dance } from '../rules/game';
 import type { Facing, Frame } from '../rules/pose';
 import { button } from './button';
 import { figureTexture } from './figure';
 import type { MapScene } from './MapScene';
-import { clap, kick } from './sound';
+import { bass, clap, hat, kick } from './sound';
 import { label } from './text';
 
 const RING = 34; // radius of the target ring
@@ -28,7 +28,8 @@ const STEPS: Record<string, (half: number) => [Facing, Frame, number]> = {
 export class DanceScene extends Phaser.Scene {
   private who!: Character;
   private move: Move | null = null;
-  private d: Dance = newDance();
+  private groove!: Groove;
+  private d!: Dance;
   private gained: number | null = null;
   private figure?: Phaser.GameObjects.Image;
   private rings: Phaser.GameObjects.Arc[] = [];
@@ -43,7 +44,8 @@ export class DanceScene extends Phaser.Scene {
   create() {
     this.who = this.map.who;
     this.move = null;
-    this.d = newDance();
+    this.groove = GROOVES[this.map.inside];
+    this.d = newDance(this.groove);
     this.gained = null;
 
     const tap = () => this.beat();
@@ -82,7 +84,7 @@ export class DanceScene extends Phaser.Scene {
       owned.forEach((m, i) =>
         button(this, width / 2, 56 + row * (i + 0.5), wide, row - 6, `${m.name}\n⚡${m.energy}  ★${m.points} per beat`, () => {
           this.move = m;
-          this.d = newDance();
+          this.d = newDance(this.groove);
           this.heard = 0;
           this.draw();
         }, 0x9b5de5));
@@ -91,6 +93,7 @@ export class DanceScene extends Phaser.Scene {
     }
 
     label(this, width / 2, 12, this.move.name, 24, '#ffd23f').setOrigin(0.5, 0);
+    label(this, width / 2, 44, `${this.groove.bpm} BPM`, 14).setOrigin(0.5, 0);
     this.figure = this.add.image(width / 2, height * 0.5, figureTexture(this, this.who)).setOrigin(0.5, 1)
       .setScale(Math.max(3, Math.min(6, Math.floor(height / 110))));
 
@@ -125,25 +128,31 @@ export class DanceScene extends Phaser.Scene {
   update(_time: number, deltaMs: number) {
     if (!this.dancing) return;
     this.d = advance(this.d, deltaMs / 1000);
-    const half = Math.floor(this.d.time / (BEAT / 2));
+    const beat = beatLength(this.d);
+    const half = Math.floor(this.d.time / (beat / 2));
     const [view, frame, dx] = STEPS[this.move!.id](half);
     this.figure?.setTexture(figureTexture(this, this.who, view, frame)).setFlipX(view === 'left')
       .setX(this.scale.width / 2 + dx * 2);
 
-    // A kick drum on every beat, also through the count-in.
-    const beats = Math.floor(this.d.time / BEAT);
-    if (beats > this.heard) {
-      this.heard = beats;
-      kick(this);
+    // The club's own beat, played from the count-in on: kick on the beat, bass and hat between.
+    if (half > this.heard) {
+      this.heard = half;
+      if (half % 2 === 0) kick(this);
+      else {
+        bass(this, this.groove.bass[Math.floor(half / 2) % this.groove.bass.length]);
+        if (this.groove.hats) hat(this);
+      }
     }
 
-    // Each coming beat is a ring that closes in on the target.
+    // Each coming note is a ring that closes in on the target.
     const next = this.d.judged.length;
+    const total = this.groove.notes.length;
     this.rings.forEach((ring, i) => {
-      const left = (beatTime(next + i) - this.d.time) / BEAT;
-      const show = next + i < BEATS_PER_DANCE && left <= RINGS_AHEAD;
+      const show = next + i < total && (noteTime(this.d, next + i) - this.d.time) / beat <= RINGS_AHEAD;
       ring.setVisible(show);
-      if (show) ring.setRadius(RING + Math.max(0, left) * 28).setStrokeStyle(i ? 3 : 5, 0xf5f0ff, i ? 0.45 : 1);
+      if (!show) return;
+      const left = Math.max(0, (noteTime(this.d, next + i) - this.d.time) / beat);
+      ring.setRadius(RING + left * 28).setStrokeStyle(i ? 3 : 5, 0xf5f0ff, i ? 0.45 : 1);
     });
     const pad = this.pad;
     if (pad) {
@@ -152,8 +161,8 @@ export class DanceScene extends Phaser.Scene {
     }
 
     const last = this.d.judged.at(-1);
-    const count = Math.ceil((beatTime(0) - this.d.time) / BEAT);
-    this.feedback?.setText(last ? `${last}!  ${this.d.judged.length}/${BEATS_PER_DANCE}` : `${Math.max(1, count)}…`);
+    const count = Math.ceil((noteTime(this.d, 0) - this.d.time) / beat);
+    this.feedback?.setText(last ? `${last}!  ${this.d.judged.length}/${total}` : `${Math.max(1, count)}…`);
 
     if (isDone(this.d)) {
       const before = this.map.run;

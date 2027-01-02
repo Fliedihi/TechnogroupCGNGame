@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { DELIVERY, DRINK, SHIFT } from '../config';
+import { CLOAKROOM, DELIVERY, DRINK, SHIFT } from '../config';
+import { answer, correct, isOver, newCloakroom, remembering, wait, type Cloakroom } from '../rules/cloakroom';
 import { CLUBS, type Place } from '../data/clubs';
 import { MOVES } from '../data/moves';
 import { PEOPLE, TEACHER, type Person } from '../data/people';
@@ -11,13 +12,14 @@ import { figureTexture } from './figure';
 import type { MapScene } from './MapScene';
 import { label } from './text';
 
-type Room = 'floor' | 'teacher' | 'jobs';
+type Room = 'floor' | 'teacher' | 'jobs' | 'coats';
 
 export class ClubScene extends Phaser.Scene {
   private club!: Place;
   private room: Room = 'floor';
   private message = '';
   private target!: Place;
+  private coats!: Cloakroom;
   /** Set once a tap has asked for another screen; later taps in the same frame are ignored. */
   private leaving = false;
 
@@ -77,6 +79,7 @@ export class ClubScene extends Phaser.Scene {
     for (const old of [...this.children.list]) old.destroy(); // removing alone leaves buttons tappable
     const { width, height } = this.scale;
     const run = this.map.run;
+    if (this.room === 'coats') return this.drawCoats();
     const wide = Math.min(width - 24, 340);
     const short = height < 520;
 
@@ -109,10 +112,10 @@ export class ClubScene extends Phaser.Scene {
     } else {
       const carrying = CLUBS.find((c) => c.id === run.delivery);
       rows.push(
-        [`Cloakroom shift: +${SHIFT.pay} €\n${SHIFT.minutes} min  ⚡${SHIFT.energy}`,
-          () => this.act((g) => shift(g, this.club.id), `Shift done: +${SHIFT.pay} €`), !run.shifts.includes(this.club.id)],
+        [`Cloakroom: up to +${SHIFT.payPerCoat * CLOAKROOM.guests} €\nremember the tickets  ⚡${SHIFT.energy}`,
+          () => this.startShift(), !run.shifts.includes(this.club.id)],
         [carrying ? `Carrying records to\n${carrying.name}` : `Records to ${this.target.name}\n+${DELIVERY.pay} €  ⚡${DELIVERY.energy}`,
-          () => this.act((g) => takeRecords(g, this.club.id, this.target.id), `Take the case to ${this.target.name}.`), !carrying],
+          () => this.takeCase(), !carrying],
         ['Zurück / Back', () => this.go('floor'), true, 0x2a2147],
       );
     }
@@ -139,6 +142,58 @@ export class ClubScene extends Phaser.Scene {
   private learn(id: string, name: string) {
     this.act((g) => buyMove(g, id), `You learned the ${name}!`);
     saveMoves(this.map.run.moves);
+  }
+
+  private takeCase() {
+    this.act((g) => takeRecords(g, this.club.id, this.target.id), `Take it to ${this.target.name}.\nFollow the yellow dots.`);
+    if (this.map.run.delivery === this.target.id) this.map.navigate(this.target);
+  }
+
+  private startShift() {
+    if (this.leaving || this.map.run.shifts.includes(this.club.id)) return;
+    this.coats = newCloakroom();
+    this.go('coats');
+  }
+
+  /** No way out until the last guest has their coat, so a bad round cannot be restarted. */
+  private drawCoats() {
+    for (const old of [...this.children.list]) old.destroy();
+    const { width, height } = this.scale;
+    const c = this.coats;
+    this.add.rectangle(0, 0, width, height, 0x1a1030).setOrigin(0);
+    label(this, width / 2, 12, 'Garderobe', 24, '#ffd23f').setOrigin(0.5, 0);
+    const ask = remembering(c)
+      ? `Remember the tickets! ${Math.ceil(CLOAKROOM.seconds - c.shown)}`
+      : `Guest ${c.answers.length + 1}/${c.asks.length}: ticket ${c.asks[c.answers.length]}`;
+    label(this, width / 2, 52, ask, 18).setOrigin(0.5, 0);
+    label(this, width / 2, 82, this.message, 17, '#80ed99').setOrigin(0.5, 0);
+
+    const size = Math.min((width - 40) / 3, (height - 140) / 2, 120);
+    c.tickets.forEach((ticket, i) => {
+      const x = width / 2 + ((i % 3) - 1) * (size + 6);
+      const y = 120 + size / 2 + Math.floor(i / 3) * (size + 6);
+      const hanger = button(this, x, y, size, size, remembering(c) ? `${ticket}` : '?', () => this.handOver(i));
+      (hanger.list[1] as Phaser.GameObjects.Text).setFontSize(32);
+    });
+  }
+
+  private handOver(hanger: number) {
+    const before = this.coats;
+    this.coats = answer(before, hanger);
+    if (this.coats === before) return;
+    this.message = this.coats.answers.at(-1) ? 'Richtig!' : 'Wrong coat!';
+    if (!isOver(this.coats)) return this.drawCoats();
+    const right = correct(this.coats);
+    this.room = 'jobs';
+    this.act((g) => shift(g, this.club.id, right), `${right} of ${CLOAKROOM.guests} coats right: +${right * SHIFT.payPerCoat} €`);
+  }
+
+  update(_time: number, deltaMs: number) {
+    if (this.room !== 'coats' || !remembering(this.coats)) return;
+    const before = Math.ceil(CLOAKROOM.seconds - this.coats.shown);
+    this.coats = wait(this.coats, deltaMs / 1000);
+    // Only repaint when the countdown or the hangers change.
+    if (!remembering(this.coats) || Math.ceil(CLOAKROOM.seconds - this.coats.shown) !== before) this.drawCoats();
   }
 
   private go(room: Room) {

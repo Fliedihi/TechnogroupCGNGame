@@ -4,7 +4,7 @@ import cologne from '../src/data/cologne.json';
 import { buildGrid, isWalkable, project, reachable, type MapData, type Point } from '../src/rules/map';
 import { sellerSpot, spawnItems } from '../src/rules/items';
 import { addRecord, loadRecords, renameRecord } from '../src/rules/records';
-import { loadMoves, loadName, loadSound, saveMoves, saveName, saveSound } from '../src/rules/storage';
+import { loadMoves, loadName, loadSound, saveMoves, saveName, saveSound, loadSide, saveSide } from '../src/rules/storage';
 
 const map = cologne as unknown as MapData;
 const grid = buildGrid(map);
@@ -73,4 +73,12 @@ test('sound is on until switched off', () => {
   saveSound(false, store);
   expect(loadSound(store)).toBe(false);
   expect(loadSound(blocked)).toBe(true);
+});
+
+test('the joystick sits left unless the player chose right', () => {
+  const store = memory();
+  expect(loadSide(store)).toBe('left');
+  saveSide('right', store);
+  expect(loadSide(store)).toBe('right');
+  expect(loadSide(blocked)).toBe('left');
 });

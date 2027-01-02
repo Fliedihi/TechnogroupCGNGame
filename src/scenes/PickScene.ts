@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { CHARACTERS } from '../data/characters';
-import { loadLast, saveLast } from '../rules/storage';
+import { loadLast, loadSide, saveLast, saveSide } from '../rules/storage';
+import { button } from './button';
 import { onTap } from '../rules/tap';
 import { figureTexture } from './figure';
 import { label } from './text';
@@ -31,6 +32,13 @@ export class PickScene extends Phaser.Scene {
         saveLast(who.id);
         this.scene.start('Map', { characterId: who.id });
       });
+    });
+
+    const side = loadSide();
+    const text = side === 'left' ? 'Joystick: links / left' : 'Joystick: rechts / right';
+    button(this, width / 2, height * 0.86, Math.min(width - 24, 300), 46, text, () => {
+      saveSide(side === 'left' ? 'right' : 'left');
+      this.scene.restart();
     });
 
     const redraw = () => this.scene.restart();
