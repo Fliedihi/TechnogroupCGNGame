@@ -1,7 +1,6 @@
-import { CHARACTERS, HAIR_STYLES, PALETTES, type Character } from '../data/characters';
+import { HAIR_STYLES, PALETTES, PLAIN, type Character } from '../data/characters';
 import { checkName } from './names';
 const CHARACTER = 'one-night-in-cologne.look';
-const PICKED_BEFORE = 'one-night-in-cologne.character'; // from before the creator
 const MOVES = 'one-night-in-cologne.moves';
 const NAME = 'one-night-in-cologne.name';
 const SOUND = 'one-night-in-cologne.sound';
@@ -36,14 +35,12 @@ export function readList(key: string, store?: Reader): unknown[] {
   }
 }
 
-/** What a first-time player starts with: the first preset, waiting for a name. */
-export const defaultLook = (): Character => ({ ...CHARACTERS[0], id: 'custom', name: '' });
+export const defaultLook = (): Character => ({ ...PLAIN });
 
-/** The preset and nickname a returning player had before there was a creator. */
+/** The nickname a returning player had before there was a creator. */
 function carriedOver(store?: Reader): Character {
-  const picked = CHARACTERS.find((c) => c.id === read(PICKED_BEFORE, store));
-  const name = read(NAME, store) ?? picked?.name ?? '';
-  return { ...defaultLook(), ...picked, id: 'custom', name: checkName(name) === null ? name : '' };
+  const name = read(NAME, store) ?? '';
+  return { ...defaultLook(), name: checkName(name) === null ? name : '' };
 }
 
 export function loadLook(store?: Reader): Character {
@@ -62,7 +59,6 @@ export function loadLook(store?: Reader): Character {
   }
   if (HAIR_STYLES.some((s) => s.id === saved.hairStyle)) look.hairStyle = saved.hairStyle as Character['hairStyle'];
   if (typeof saved.name === 'string' && checkName(saved.name) === null) look.name = saved.name;
-  if (saved.heightCm === 175 || saved.heightCm === 180) look.heightCm = saved.heightCm;
   return look;
 }
 

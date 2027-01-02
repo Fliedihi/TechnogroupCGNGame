@@ -1,9 +1,7 @@
 import { expect, test } from 'vitest';
-import { CHARACTERS } from '../src/data/characters';
+import { PALETTES, PLAIN } from '../src/data/characters';
 
-test('the three presets', () =>
-  expect(CHARACTERS.map((c) => [c.id, c.name, c.heightCm, c.hairStyle])).toEqual([
-    ['nadine', 'Nadine', 180, 'long'],
-    ['nathalie', 'Nathalie', 175, 'short'],
-    ['ric', 'Ric', 175, 'dreads'],
-  ]));
+test('everyone starts from the same plain character, without a name', () => {
+  expect(PLAIN).toMatchObject({ id: 'custom', name: '', hairStyle: 'short' });
+  for (const part of Object.keys(PALETTES) as (keyof typeof PALETTES)[]) expect(PALETTES[part]).toContain(PLAIN[part]);
+});

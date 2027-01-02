@@ -50,12 +50,20 @@ const fail = (text) => { throw new Error(text); };
   await page.goto(url);
   await page.waitForTimeout(1000);
   await shot(page, '1-picker');
-  // The creator: a rude name is refused, then Ric with a mohawk.
+  // The creator: one plain character and instructions; a rude name is refused.
+  if (await page.$('[data-preset]')) fail('presets are still there');
+  if (await page.isVisible('#help')) fail('instructions open by themselves');
+  await page.tap('#help-open');
+  if (!(await page.isVisible('#help')) || !(await page.textContent('#help')).includes('Pfand bottles')) fail('no instructions');
+  await shot(page, 'help');
+  await page.evaluate(() => document.querySelector('#help').scrollTo(0, 9999));
+  await shot(page, 'help-end');
+  await page.tap('#help-close');
+  if (await page.isVisible('#help')) fail('instructions did not close');
   const start = async () => {
     await page.tap('#start');
     await page.waitForTimeout(1200);
   };
-  await page.tap('[data-preset=ric]');
   await page.fill('#name', 'Arschloch');
   await page.tap('#start');
   if (!(await page.isVisible('#creator')) || !(await page.textContent('.error')).includes('another name')) fail('a rude name got through');
@@ -64,7 +72,7 @@ const fail = (text) => { throw new Error(text); };
   if ((await page.inputValue('#name')) !== 'Wasd Ric') fail('could not type the name');
   await page.press('#name', 'Enter');
   if (!(await page.isVisible('#creator'))) fail('the keyboard Go key skipped the creator');
-  for (let i = 0; i < 5; i++) await page.tap('[data-hair="1"]'); // dreads -> mohawk
+  for (let i = 0; i < 7; i++) await page.tap('[data-hair="1"]'); // short -> mohawk
   await page.tap('[data-part=shirt][data-color="15672124"]'); // 0xef233c
   await page.evaluate(() => document.querySelector('#creator').scrollTo(0, 0));
   await shot(page, 'creator');

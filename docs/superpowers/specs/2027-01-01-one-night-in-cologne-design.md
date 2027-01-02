@@ -53,7 +53,8 @@ Mats picked A.
 
 - The player types a name, picks one of 10 hairstyles, and picks a colour for skin, hair, shirt, trousers and shoes from a small palette each.
 - The name is checked against a word list, because it will appear on a shared high score later. The check runs in the browser, so a shared high score must check names again on its server.
-- Nadine, Nathalie and Ric stay as one-tap presets. **(my call)**
+- Everyone starts from one plain character. There are no ready-made presets (Mats, 2027-01-02).
+- The start screen has an instructions button: goal, how to play, money, energy, score and the items in the streets.
 - The form asks for a nickname, not a full name. It is stored on the phone only.
 
 ## How a night works

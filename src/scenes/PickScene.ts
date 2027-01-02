@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
-import { CHARACTERS, HAIR_STYLES, PALETTES, type Character } from '../data/characters';
+import { HAIR_STYLES, PALETTES, type Character } from '../data/characters';
 import { figurePixels } from '../rules/figurePixels';
 import { checkName } from '../rules/names';
 import { loadLook, loadSide, saveLook, saveSide } from '../rules/storage';
+import { HELP, STREET_FINDS } from '../data/help';
 import { css, paint } from './figure';
+import { itemTexture } from './itemTexture';
 
 const PARTS: Record<keyof typeof PALETTES, string> = {
   skin: 'Haut / Skin', hair: 'Haare / Hair', shirt: 'Shirt', trousers: 'Hose / Trousers', shoes: 'Schuhe / Shoes',
@@ -24,8 +26,8 @@ export class PickScene extends Phaser.Scene {
     form.noValidate = true;
     form.innerHTML = `
       <h1>One Night in Cologne</h1>
-      <canvas width="60" height="32" aria-label="Your character"></canvas>
-      <div class="row presets">${CHARACTERS.map((c) => `<button type="button" data-preset="${c.id}">${c.name}</button>`).join('')}</div>
+      <canvas width="24" height="32" aria-label="Your character"></canvas>
+      <button type="button" id="help-open">❓ Anleitung / How to play</button>
       <label for="name">Name</label>
       <input id="name" maxlength="16" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nickname, not your full name" />
       <p class="error" role="alert"></p>
@@ -43,21 +45,26 @@ export class PickScene extends Phaser.Scene {
         <button type="button" data-side="left">links / left</button>
         <button type="button" data-side="right">rechts / right</button>
       </div>
-      <button type="submit" id="start">Los geht's / Start</button>`;
+      <button type="submit" id="start">Los geht's / Start</button>
+      <div id="help" role="dialog" aria-label="How to play" hidden>
+        ${HELP.map(({ title, lines }) => `<h2>${title}</h2><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`).join('')}
+        <h2>Found in the streets</h2>
+        ${STREET_FINDS.map((f) => `<p class="find"><img alt="" src="${this.icon(f.kind)}" /><span><b>${f.name}</b><br />${f.line}</span></p>`).join('')}
+        <button type="button" id="help-close">Zurück / Back</button>
+      </div>`;
     document.body.append(form);
 
     const name = form.querySelector('input')!;
     const error = form.querySelector('.error')!;
     const canvas = form.querySelector('canvas')!;
+    const help = form.querySelector<HTMLElement>('#help')!;
     name.value = look.name;
 
     const show = () => {
       const ctx = canvas.getContext('2d')!;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      (['down', 'right', 'up'] as const).forEach((view, i) => {
-        const art = figurePixels(look, view, 0);
-        paint(ctx, art, 2 + i * 20, canvas.height - art.height);
-      });
+      const art = figurePixels(look, 'down', 0);
+      paint(ctx, art, (canvas.width - art.width) / 2, canvas.height - art.height);
       const hair = HAIR_STYLES.findIndex((s) => s.id === look.hairStyle);
       form.querySelector('.hairstyle span')!.textContent = `${HAIR_STYLES[hair].name}  ${hair + 1}/${HAIR_STYLES.length}`;
       for (const b of form.querySelectorAll<HTMLButtonElement>('[data-part]')) {
@@ -71,12 +78,10 @@ export class PickScene extends Phaser.Scene {
     form.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest('button');
       if (!button || button.type === 'submit') return;
-      const { preset, hair, part, color } = button.dataset;
-      if (preset) {
-        const chosen = CHARACTERS.find((c) => c.id === preset)!;
-        // A name the player typed stays; an empty one or another preset's name follows the preset.
-        if (!name.value.trim() || CHARACTERS.some((c) => c.name === name.value)) name.value = chosen.name;
-        Object.assign(look, chosen, { id: 'custom' });
+      const { hair, part, color } = button.dataset;
+      if (button.id === 'help-open' || button.id === 'help-close') {
+        help.hidden = button.id === 'help-close';
+        help.scrollTop = 0;
       }
       if (hair) {
         const at = HAIR_STYLES.findIndex((s) => s.id === look.hairStyle);
@@ -115,5 +120,10 @@ export class PickScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => form.remove());
     show();
+  }
+
+  /** The game's own picture of an item, for the instructions. */
+  private icon(kind: (typeof STREET_FINDS)[number]['kind']) {
+    return (this.textures.get(itemTexture(this, kind)).getSourceImage() as HTMLCanvasElement).toDataURL();
   }
 }

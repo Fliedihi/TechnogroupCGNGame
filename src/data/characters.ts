@@ -34,12 +34,8 @@ export type Character = {
   shoes: number;
 };
 
-const preset = (id: string, name: string, heightCm: number, skin: number, hair: number, hairStyle: HairStyle, shirt: number): Character =>
-  ({ id, name, heightCm, skin, hair, hairStyle, shirt, trousers: PALETTES.trousers[0], shoes: PALETTES.shoes[0] });
-
-/** Ready-made looks the player can start from. */
-export const CHARACTERS: Character[] = [
-  preset('nadine', 'Nadine', 180, 0xf2c7a5, 0xf4d35e, 'long', 0xe0457b),
-  preset('nathalie', 'Nathalie', 175, 0xf2c7a5, 0xf4d35e, 'short', 0x2ec4b6),
-  preset('ric', 'Ric', 175, 0x8d5a3b, 0x2b1b12, 'dreads', 0x5fad41),
-];
+/** What everyone starts from in the creator. */
+export const PLAIN: Character = {
+  id: 'custom', name: '', heightCm: 175, hairStyle: 'short',
+  skin: PALETTES.skin[0], hair: PALETTES.hair[2], shirt: PALETTES.shirt[7], trousers: PALETTES.trousers[0], shoes: PALETTES.shoes[0],
+};

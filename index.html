@@ -11,7 +11,7 @@
         padding: 12px max(12px, calc(50% - 210px)) 0; background: #141021; color: #f5f0ff; font: bold 17px monospace; text-align: center; }
       #creator h1 { margin: 4px 0 8px; font-size: 24px; color: #ffd23f; }
       /* the preview stays in sight while colours are picked further down */
-      #creator canvas { position: sticky; top: 0; z-index: 1; display: block; margin: 0 auto 10px; width: 180px; height: 96px;
+      #creator canvas { position: sticky; top: 0; z-index: 1; display: block; margin: 0 auto 10px; width: 96px; height: 128px;
         image-rendering: pixelated; background: #2a2147; box-shadow: 0 0 0 6px #141021; }
       #creator .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
       #creator .row > * { flex: 1; }
@@ -24,6 +24,16 @@
       #creator .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
       #creator button { font: inherit; font-size: 15px; color: #f5f0ff; background: #453a6e; border: 3px solid transparent; min-height: 44px; }
       #creator .swatches button { width: 38px; padding: 0; min-height: 40px; border-color: #453a6e; }
+      #creator #help-open { width: 100%; margin-bottom: 10px; background: #2a2147; border-color: #9b5de5; }
+      #creator #help { position: fixed; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain; padding: 8px max(16px, calc(50% - 210px)) 0;
+        background: #141021; text-align: left; font-weight: normal; font-size: 16px; line-height: 1.4; }
+      #creator #help[hidden] { display: none; }
+      #creator #help h2 { margin: 14px 0 4px; font-size: 19px; color: #ffd23f; }
+      #creator #help ul { margin: 0; padding-left: 20px; }
+      #creator #help li { margin-bottom: 4px; }
+      #creator #help .find { display: flex; gap: 12px; align-items: center; }
+      #creator #help img { width: 42px; height: 42px; image-rendering: pixelated; }
+      #creator #help-close { position: sticky; bottom: 12px; width: 100%; margin: 14px 0 12px; font-weight: bold; background: #9b5de5; box-shadow: 0 0 0 12px #141021; }
       #creator button[aria-pressed='true'] { border-color: #ffd23f; outline: 2px solid #ffd23f; }
       #creator #start { position: sticky; bottom: 0; width: 100%; margin: 10px 0 0; padding: 14px; font-size: 20px; background: #9b5de5;
         box-shadow: 0 0 0 12px #141021; margin-bottom: 12px; }
